@@ -164,3 +164,17 @@ dialog::backdrop{background:rgba(90,70,66,.45)}
   .admin-content{padding:12px}
   .admin-mobile-head{display:none}
 }
+/* Append this block to the end of the existing style.css */
+.yt-category{border:1px solid var(--ln);border-radius:14px;margin:14px 0;background:var(--card,transparent);overflow:hidden}
+.yt-category>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;cursor:pointer;list-style:none}
+.yt-category>summary::-webkit-details-marker,.yt-era>summary::-webkit-details-marker{display:none}
+.yt-category>summary::after{content:'⌄';color:var(--muted);transition:transform .18s ease}
+.yt-category:not([open])>summary::after{transform:rotate(-90deg)}
+.yt-category-body{padding:0 14px 14px;border-top:1px solid var(--ln)}
+.yt-era{margin:12px 0;border:1px solid var(--ln);border-radius:10px;overflow:hidden}
+.yt-era>summary{padding:11px 14px;cursor:pointer;font-weight:600;background:color-mix(in srgb,var(--ln) 12%,transparent)}
+.yt-era[open]>summary{border-bottom:1px solid var(--ln)}
+.yt-era>.item,.yt-era>a.item{margin:0 10px}
+.admin-cat-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 2px;border-bottom:1px solid var(--ln)}
+.admin-cat-row:last-child{border-bottom:0}
+@media(max-width:600px){.admin-cat-row{align-items:flex-start;flex-direction:column}.yt-category>summary{padding:13px}}

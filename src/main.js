@@ -25,37 +25,41 @@ function chart(series){ // series:[{name,pts:[[YYYY-MM-DD,value]]}]
 const itemRow=(it,r)=>`<a class=item href="#/item/${it.id}">${it.artwork_url?`<img src="${esc(it.artwork_url)}" alt="" loading=lazy>`:'<span class=ph></span>'}<div><b>${esc(it.title)}</b><br><span class=mut>${esc(it.artist||'')}</span></div><div style="flex:none;text-align:right"><b>${fmt(r?.metric_value)}</b> <span class=mut>${unit(it.platform)}</span><br><span class=mut>${r?delta(r):'Chưa có dữ liệu'}</span></div></a>`;
 
 async function overview(){
-  const [tot,items]=await Promise.all([sb.from('platform_totals').select('*'),sb.from('tracked_items').select('id,platform').eq('is_active',true).is('archived_at',null)]);
-  if(tot.error)throw tot.error;const ids=new Set(items.data.map(i=>i.id)),T=Object.fromEntries(tot.data.map(r=>[r.platform,r]));
-  const rows=(await all(()=>sb.from('item_daily_change').select('tracked_item_id,metric_type,metric_value,snapshot_date,delta,is_multi_day,collection_status').order('snapshot_date'))).filter(r=>ids.has(r.tracked_item_id));
+  const {data:items,error:ie}=await sb.from('tracked_items').select('id,platform').eq('is_active',true).is('archived_at',null);if(ie)throw ie;
+  const ids=new Set((items||[]).map(i=>i.id));
+  const rows=(await all(()=>sb.from('item_daily_change').select('tracked_item_id,metric_type,snapshot_date,delta,is_multi_day,days_gap,collection_status').order('snapshot_date'))).filter(r=>ids.has(r.tracked_item_id)&&r.delta!=null&&r.collection_status!=='suspicious_decrease');
   const {data:lo}=await sb.from('sync_logs').select('started_at').eq('kind','run').in('status',['success','partial']).order('id',{ascending:false}).limit(1);
   const stale=!lo?.length||Date.now()-Date.parse(lo[0].started_at)>30*36e5;
   const {data:runs}=await sb.from('sync_logs').select('*').eq('kind','run').order('id',{ascending:false}).limit(5);
   const {data:ms}=await sb.from('milestones').select('label,reached_at,tracked_items(title)').not('reached_at','is',null).order('reached_at',{ascending:false}).limit(5);
-  const byM=m=>rows.filter(r=>r.metric_type===m);
-  const growth=m=>{const rs=byM(m);if(!rs.length)return '—';const d=rs[rs.length-1].snapshot_date,l=rs.filter(r=>r.snapshot_date===d&&r.delta!=null);return l.length?`+${fmt(l.reduce((a,r)=>a+r.delta,0))} <span class=mut style="font-size:13px">(${d})</span>`:'—'};
-  const series=m=>{const o={};byM(m).forEach(r=>o[r.snapshot_date]=(o[r.snapshot_date]||0)+r.metric_value);return Object.entries(o).sort()};
-  app.innerHTML=`<h2>Tổng quan</h2>${stale?'<p class=err>⚠ Dữ liệu chưa được cập nhật trong hơn 30 giờ qua.</p>':''}<div class=grid>
-  <div class=card><span class=mut>Tổng lượt phát SoundCloud (${T.soundcloud?.items||0} bài)</span><div class=big>${fmt(T.soundcloud?.total??0)}</div></div>
-  <div class=card><span class=mut>Tổng lượt xem YouTube (${T.youtube?.items||0} video)</span><div class=big>${fmt(T.youtube?.total??0)}</div></div>
-  <div class=card><span class=mut>Tổng số mục đang theo dõi</span><div class=big>${items.data.length}</div></div>
-  <div class=card><span class=mut>Tăng gần nhất — SoundCloud</span><div class=big>${growth('plays')}</div></div>
-  <div class=card><span class=mut>Tăng gần nhất — YouTube</span><div class=big>${growth('views')}</div></div></div>
-  <p class=mut>Đây là tổng lượt phát/xem, không phải số người nghe duy nhất; SoundCloud và YouTube được tính riêng.</p>
-  <h3>Biểu đồ tích luỹ</h3><div class=card><b>SoundCloud (tổng lượt phát)</b>${chart([{name:'SoundCloud',pts:series('plays')}])}</div><br>
-  <div class=card><b>YouTube (tổng lượt xem)</b>${chart([{name:'YouTube',pts:series('views')}])}</div>
-  <h3>Đồng bộ gần đây</h3><div class=sc><table>${(runs||[]).map(r=>`<tr><td>${new Date(r.started_at).toLocaleString('vi-VN')}</td><td class="${r.status==='success'?'ok':r.status==='running'?'':'err'}">${r.status}</td><td class=mut>${esc(r.message)}</td></tr>`).join('')||'<tr><td class=mut>Chưa có lần đồng bộ nào</td></tr>'}</table></div>
+  const daily=(m)=>{const o={};rows.filter(r=>r.metric_type===m).forEach(r=>{o[r.snapshot_date]=(o[r.snapshot_date]||0)+Number(r.delta||0)});return Object.entries(o).sort((a,b)=>a[0].localeCompare(b[0]))};
+  const latestDate=[...rows].map(r=>r.snapshot_date).sort().at(-1);
+  const todayGrowth=m=>{const n=daily(m).find(x=>x[0]===latestDate)?.[1];return n==null?'—':(n>=0?'+':'')+fmt(n)};
+  const series=m=>({name:m==='views'?'YouTube':'SoundCloud',pts:daily(m)});
+  const tableRows=['views','plays'].map(m=>{const d=daily(m),v=d.at(-1);return `<tr><td><b>${m==='views'?'YouTube':'SoundCloud'}</b></td><td>${v?.[0]||'—'}</td><td class="${(v?.[1]||0)>=0?'ok':'err'}"><b>${v?(v[1]>=0?'+':'')+fmt(v[1]):'—'}</b></td><td>${d.length} ngày có dữ liệu</td></tr>`}).join('');
+  app.innerHTML=`<h2>Tổng quan</h2>${stale?'<p class=err>⚠ Dữ liệu chưa được cập nhật trong hơn 30 giờ qua.</p>':''}
+  <p class=mut>Chỉ số bên dưới là mức tăng giữa hai snapshot gần nhất theo từng nội dung, cộng theo ngày. Không hiển thị tổng tích lũy.</p>
+  <div class=grid><div class=card><span class=mut>Hôm gần nhất · YouTube</span><div class=big>${todayGrowth('views')}</div><span class=mut>${latestDate||'Chưa có snapshot'}</span></div><div class=card><span class=mut>Hôm gần nhất · SoundCloud</span><div class=big>${todayGrowth('plays')}</div><span class=mut>${latestDate||'Chưa có snapshot'}</span></div></div>
+  <h3>Bảng tăng trưởng theo ngày</h3><div class=sc><table><thead><tr><th>Nền tảng</th><th>Ngày gần nhất</th><th>Mức tăng</th><th>Lịch sử</th></tr></thead><tbody>${tableRows}</tbody></table></div>
+  <h3>Biểu đồ tăng trưởng theo ngày</h3><div class=card><b>YouTube · lượt xem tăng thêm</b>${chart([series('views')])}</div><br><div class=card><b>SoundCloud · lượt phát tăng thêm</b>${chart([series('plays')])}</div>
+  <h3>Đồng bộ gần đây</h3><div class=sc><table>${(runs||[]).map(r=>`<tr><td>${new Date(r.started_at).toLocaleString('vi-VN')}</td><td class="${r.status==='success'?'ok':r.status==='running'?'':'err'}">${esc(r.status)}</td><td class=mut>${esc(r.message)}</td></tr>`).join('')||'<tr><td class=mut>Chưa có lần đồng bộ nào</td></tr>'}</table></div>
   <h3>Cột mốc mới nhất</h3>${(ms||[]).map(m=>`<p>🏆 <b>${esc(m.label)}</b> ${m.tracked_items?'— '+esc(m.tracked_items.title):''} <span class=mut>${new Date(m.reached_at).toLocaleDateString('vi-VN')}</span></p>`).join('')||'<p class=mut>Chưa có cột mốc nào đạt được.</p>'}`;
 }
 async function list(p){
   const {data:its,error}=await sb.from('tracked_items').select('*').eq('platform',p).eq('is_active',true).is('archived_at',null).order('title');if(error)throw error;
   const ids=its.map(i=>i.id),rows=ids.length?await all(()=>sb.from('item_daily_change').select('*').in('tracked_item_id',ids).order('snapshot_date')):[];
-  const last={};rows.forEach(r=>last[r.tracked_item_id]=r);
-  const v=i=>last[i.id]?.metric_value||0,sum=a=>fmt(a.reduce((s,i)=>s+v(i),0)),row=a=>[...a].sort((x,y)=>v(y)-v(x)).map(i=>itemRow(i,last[i.id])).join('');
-  if(p==='soundcloud'){app.innerHTML=`<h2>SoundCloud <span class=mut style="font-size:15px">· ${its.length} bài · ${sum(its)} lượt phát</span></h2>`+(row(its)||'<p class=mut>Chưa có bài nào.</p>');return}
-  const {data:er}=await sb.from('eras').select('*').order('sort_order',{ascending:false});
-  const fc=its.filter(i=>i.category==='fancam'),pr=its.filter(i=>i.category!=='fancam');
-  app.innerHTML=`<h2>YouTube</h2><h3>🎬 Fancam theo era</h3>`+((er||[]).map(e=>{const g=fc.filter(i=>i.era_id===e.id);return g.length?`<h4>${esc(e.name)} <span class=mut>· ${g.length} video · ${sum(g)} lượt xem</span></h4>`+row(g):''}).join('')||'<p class=mut>Chưa có fancam.</p>')+`<h3>📣 Video quảng cáo <span class=mut style="font-size:15px">· ${pr.length} video · ${sum(pr)} lượt xem</span></h3>`+(row(pr)||'<p class=mut>Chưa có video quảng cáo.</p>');
+  const last={};rows.forEach(r=>{if(!last[r.tracked_item_id]||r.snapshot_date>=last[r.tracked_item_id].snapshot_date)last[r.tracked_item_id]=r});
+  const row=a=>[...a].sort((x,y)=>(last[y.id]?.metric_value||0)-(last[x.id]?.metric_value||0)).map(i=>itemRow(i,last[i.id])).join('');
+  if(p==='soundcloud'){app.innerHTML=`<h2>SoundCloud <span class=mut style="font-size:15px">· ${its.length} bài</span></h2>`+(row(its)||'<p class=mut>Chưa có bài nào.</p>');return}
+  const {data:cats,error:ce}=await sb.from('youtube_categories').select('*').eq('is_active',true).order('sort_order',{ascending:true});if(ce)throw ce;
+  const {data:eras,error:ee}=await sb.from('eras').select('*').order('sort_order',{ascending:false});if(ee)throw ee;
+  const categories=cats||[];const groups=categories.map(c=>{
+    const g=its.filter(i=>i.category_id===c.id || (!i.category_id && ((c.slug==='fancam'&&i.category==='fancam')||(c.slug==='promo'&&i.category!=='fancam'))));
+    const direct=g.filter(i=>!c.has_eras||!i.era_id),eraGroups=(c.has_eras?(eras||[]).map(e=>({era:e,items:g.filter(i=>i.era_id===e.id)}).filter(x=>x.items.length):[]);
+    const body=(direct.length?`<div class="yt-group-items">${row(direct)}</div>`:'')+eraGroups.map(x=>`<details class="yt-era" open><summary>${esc(x.era.name)} <span class=mut>· ${x.items.length} video</span></summary>${row(x.items)}</details>`).join('');
+    return `<details class="yt-category" open><summary><span><b>${esc(c.name)}</b><span class=mut> · ${g.length} video</span></span><span class=mut>⌄</span></summary><div class=yt-category-body>${body||'<p class=mut>Chưa có video trong nhóm này.</p>'}</div></details>`;
+  }).join('');
+  app.innerHTML=`<h2>YouTube</h2>${groups||'<p class=mut>Chưa có nhóm nội dung nào.</p>'}`;
 }
 async function detail(id){
   const {data:it,error}=await sb.from('tracked_items').select('*').eq('id',id).maybeSingle();if(error)throw error;
@@ -97,6 +101,7 @@ async function adminPage(section='dashboard',sub=''){
   const {data:eras,error:erasError}=await sb.from('eras').select('*').order('sort_order',{ascending:false});
   if(erasError)throw erasError;
   const er=eras||[],allIts=allItems||[];
+  const {data:ytCats,error:ytCatError}=await sb.from('youtube_categories').select('*').order('sort_order',{ascending:true});if(ytCatError)throw ytCatError;window.__ytCats=ytCats||[];
   const err=e=>{if(e){alert(e.message);return true}};
   const navLink=(href,label,active)=>`<a class="admin-link ${active?'active':''}" href="#/admin/${href}">${label}</a>`;
   const menu=`<div class="admin-shell"><aside class="admin-sidebar">
@@ -104,9 +109,8 @@ async function adminPage(section='dashboard',sub=''){
     ${navLink('dashboard','◫ Tổng quan',section==='dashboard')}
     <div class="admin-group">NỀN TẢNG</div>
     ${navLink('soundcloud','☁ SoundCloud',section==='soundcloud')}
-    ${navLink('youtube/fancam','▶ YouTube · Fancam',section==='youtube'&&sub==='fancam')}
-    ${navLink('youtube/promo','▶ YouTube · Video quảng cáo',section==='youtube'&&sub==='promo')}
-    ${navLink('youtube/eras','▦ Quản lý Era',section==='youtube'&&sub==='eras')}
+    ${navLink('youtube','▶ YouTube · Nhóm nội dung',section==='youtube')}
+    ${navLink('youtube-categories','▦ Quản lý nhóm / Era',section==='youtube-categories')}
     <div class="admin-group">HỆ THỐNG</div>
     ${navLink('system/sync','↻ Đồng bộ & nhật ký',section==='system'&&sub==='sync')}
     ${navLink('system/snapshots','✎ Snapshot thủ công',section==='system'&&sub==='snapshots')}
@@ -123,10 +127,10 @@ async function adminPage(section='dashboard',sub=''){
   const eraOpts=sel=>er.map(e=>`<option value="${e.id}" ${e.id===sel?'selected':''}>${esc(e.name)}</option>`).join('');
   const activeItems=allIts.filter(i=>i.is_active!==false&&!i.archived_at);
   const platformItems=p=>activeItems.filter(i=>i.platform===p);
-  const itemTable=(items)=>`<div class="sc"><table><thead><tr><th>Nội dung</th><th>Phân loại</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${items.map(i=>`<tr><td><b>${esc(i.title)}</b><div class=mut>${esc(i.artist||'')}</div></td><td>${i.platform==='soundcloud'?'SoundCloud':i.category==='fancam'?'Fancam · '+esc(er.find(e=>e.id===i.era_id)?.name||'Chưa có era'):'Video quảng cáo'}</td><td>${i.archived_at?'<span class=mut>Đã lưu trữ</span>':'Đang theo dõi'}</td><td><button class=s data-edit="${i.id}">Sửa</button> ${i.archived_at?`<button data-restore="${i.id}">Khôi phục</button>`:`<button class=d data-archive="${i.id}">Lưu trữ</button>`}</td></tr>`).join('')||'<tr><td colspan=4 class=mut>Chưa có nội dung trong nhóm này.</td></tr>'}</tbody></table></div>`;
+  const itemTable=(items)=>`<div class="sc"><table><thead><tr><th>Nội dung</th><th>Phân loại</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${items.map(i=>`<tr><td><b>${esc(i.title)}</b><div class=mut>${esc(i.artist||'')}</div></td><td>${i.platform==='soundcloud'?'SoundCloud':esc((window.__ytCats||[]).find(c=>c.id===i.category_id)?.name||(i.category==='fancam'?'Fancam':'Video quảng cáo'))}</td><td>${i.archived_at?'<span class=mut>Đã lưu trữ</span>':'Đang theo dõi'}</td><td><button class=s data-edit="${i.id}">Sửa</button> ${i.archived_at?`<button data-restore="${i.id}">Khôi phục</button>`:`<button class=d data-archive="${i.id}">Lưu trữ</button>`}</td></tr>`).join('')||'<tr><td colspan=4 class=mut>Chưa có nội dung trong nhóm này.</td></tr>'}</tbody></table></div>`;
   const bindItemTable=(items,refresh)=>{
     P.onclick=async e=>{const b=e.target.closest('button');if(!b)return;const it=items.find(x=>x.id===(b.dataset.edit||b.dataset.archive||b.dataset.restore));if(!it)return;
-      if(b.dataset.edit){const box=$('#edit-box');box.innerHTML=`<form id=edit-form class="card f"><label>Tên<input name=title value="${esc(it.title)}" required></label><label>Nghệ sĩ / kênh<input name=artist value="${esc(it.artist||'')}"></label>${it.platform==='youtube'?`<label>Loại<select name=category><option value=fancam ${it.category==='fancam'?'selected':''}>Fancam</option><option value=promo ${it.category!=='fancam'?'selected':''}>Video quảng cáo</option></select></label><label>Era<select name=era>${eraOpts(it.era_id)}</select></label>`:''}<button>Lưu thay đổi</button></form>`;box.scrollIntoView({behavior:'smooth'});$('#edit-form').onsubmit=async ev=>{ev.preventDefault();const f=ev.target,u={title:f.title.value.trim(),artist:f.artist.value.trim()||null};if(it.platform==='youtube'){u.category=f.category.value;u.era_id=u.category==='fancam'?f.era.value:null;if(u.category==='fancam'&&!u.era_id)return alert('Chọn era cho fancam.')}if(!err((await sb.from('tracked_items').update(u).eq('id',it.id)).error))adminPage(section,sub)};return}
+      if(b.dataset.edit){const box=$('#edit-box'),cats=window.__ytCats||[],selected=cats.find(c=>c.id===it.category_id)||cats.find(c=>c.slug===(it.category==='fancam'?'fancam':'promo'));box.innerHTML=`<form id=edit-form class="card f"><label>Tên<input name=title value="${esc(it.title)}" required></label><label>Nghệ sĩ / kênh<input name=artist value="${esc(it.artist||'')}"></label>${it.platform==='youtube'?`<label>Nhóm<select name=category_id>${cats.map(c=>`<option value="${c.id}" ${c.id===selected?.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label><label>Era (nếu nhóm có bật Era)<select name=era><option value="">Không chia Era</option>${eraOpts(it.era_id)}</select></label>`:''}<button>Lưu thay đổi</button></form>`;box.scrollIntoView({behavior:'smooth'});$('#edit-form').onsubmit=async ev=>{ev.preventDefault();const f=ev.target,u={title:f.title.value.trim(),artist:f.artist.value.trim()||null};if(it.platform==='youtube'){const c=cats.find(x=>x.id===f.category_id.value);if(!c)return alert('Chọn nhóm nội dung.');u.category_id=c.id;u.category=c.slug==='fancam'?'fancam':'promo';u.era_id=c.has_eras?(f.era.value||null):null;}if(!err((await sb.from('tracked_items').update(u).eq('id',it.id)).error))adminPage(section,sub)};return}
       if(b.dataset.archive&&await ask(`Lưu trữ "${it.title}"? Lịch sử Snapshot sẽ được giữ lại.`)){if(!err((await sb.from('tracked_items').update({archived_at:new Date().toISOString()}).eq('id',it.id)).error))adminPage(section,sub)}
       if(b.dataset.restore&&!err((await sb.from('tracked_items').update({archived_at:null}).eq('id',it.id)).error))adminPage(section,sub);
     };
@@ -155,57 +159,51 @@ async function adminPage(section='dashboard',sub=''){
     $('#sync-now').onclick=async()=>{const b=$('#sync-now'),out=$('#sync-result');b.disabled=true;b.textContent='Đang đồng bộ…';out.textContent='Đang gọi Edge Function daily-sync…';try{const r=await fetch(API+'/functions/v1/daily-sync',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({only_missing:false})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.message||j.error||`HTTP ${r.status}`);out.innerHTML=`<b>Hoàn tất:</b> ${fmt(j.ok||0)} thành công · ${fmt(j.failed||0)} lỗi · ${fmt(j.deferred||0)} chờ lượt sau.`;setTimeout(()=>adminPage('dashboard'),1000)}catch(e){out.innerHTML=`<span class=err>Đồng bộ thất bại: ${esc(e.message)}. Kiểm tra quyền admin, Edge Function và secrets.</span>`}finally{b.disabled=false;b.textContent='↻ Đồng bộ ngay'}};
   }
 
-    if(section==='youtube'&&sub==='eras'){
-    P.innerHTML=`<h3>Quản lý Era</h3><p class=mut>Quản lý các nhóm Era dùng để phân loại video Fancam.</p><div class=card><form id=era-form class=f><input name=name placeholder="Tên Era mới" required><button>Tạo Era</button></form>${er.map(e=>`<p><b>${esc(e.name)}</b> <span class=mut>(${allIts.filter(i=>i.era_id===e.id).length} video)</span> <button class=s data-rename="${e.id}">Đổi tên</button> ${allIts.some(i=>i.era_id===e.id)?'':`<button class=d data-delete-era="${e.id}">Xóa</button>`}</p>`).join('')||'<p class=mut>Chưa có Era.</p>'}</div>`;
-
-    $('#era-form').onsubmit=async e=>{
-      e.preventDefault();
-      const name=e.target.name.value.trim();
-      if(!err((await sb.from('eras').insert({
-        name,
-        sort_order:Math.max(0,...er.map(x=>x.sort_order))+1
-      })).error))adminPage('youtube','eras')
+  if(section==='youtube-categories'){
+    const {data:cats,error:ce}=await sb.from('youtube_categories').select('*').order('sort_order',{ascending:true});if(ce)throw ce;
+    const categories=cats||[];
+    P.innerHTML=`<h3>Quản lý nhóm YouTube</h3><p class=mut>Tạo nhóm lớn tùy ý. Mỗi nhóm có thể chứa video trực tiếp hoặc bật phân nhóm theo Era.</p>
+      <form id=cat-form class="card f"><input name=name placeholder="Tên nhóm mới, ví dụ: Fancam, Performance…" required><label><input type=checkbox name=has_eras> Chia video trong nhóm theo Era</label><button>Tạo nhóm</button></form>
+      <div class=card>${categories.map(c=>`<div class="admin-cat-row"><div><b>${esc(c.name)}</b><div class=mut>${c.has_eras?'Có phân nhóm Era':'Video trực tiếp'} · ${allIts.filter(i=>i.category_id===c.id).length} video</div></div><div><button class=s data-cat-edit="${c.id}">Sửa</button> <button class=d data-cat-delete="${c.id}">Xóa nhóm</button></div></div>`).join('')||'<p class=mut>Chưa có nhóm nào.</p>'}</div>
+      <div id=cat-edit></div><h3>Quản lý Era</h3><form id=era-form class=f><input name=name placeholder="Tên Era mới" required><button>Tạo Era</button></form><div class=card>${er.map(e=>`<p><b>${esc(e.name)}</b> <button class=s data-rename="${e.id}">Đổi tên</button></p>`).join('')||'<p class=mut>Chưa có Era.</p>'}</div>`;
+    $('#cat-form').onsubmit=async e=>{e.preventDefault();const f=e.target;const {error}=await sb.from('youtube_categories').insert({name:f.name.value.trim(),slug:'custom-'+Date.now(),has_eras:f.has_eras.checked,sort_order:Math.max(0,...categories.map(c=>c.sort_order||0))+1,is_active:true});if(!err(error))adminPage('youtube-categories')};
+    $('#era-form').onsubmit=async e=>{e.preventDefault();const name=e.target.name.value.trim();if(!err((await sb.from('eras').insert({name,sort_order:Math.max(0,...er.map(x=>x.sort_order))+1})).error))adminPage('youtube-categories')};
+    P.onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+      if(b.dataset.catEdit){const c=categories.find(x=>x.id===b.dataset.catEdit);$('#cat-edit').innerHTML=`<form id=cat-edit-form class="card f"><input name=name value="${esc(c.name)}" required><label><input type=checkbox name=has_eras ${c.has_eras?'checked':''}> Chia theo Era</label><button>Lưu nhóm</button></form>`;$('#cat-edit-form').onsubmit=async ev=>{ev.preventDefault();const f=ev.target;if(!err((await sb.from('youtube_categories').update({name:f.name.value.trim(),has_eras:f.has_eras.checked}).eq('id',c.id)).error))adminPage('youtube-categories')};}
+      if(b.dataset.catDelete){const c=categories.find(x=>x.id===b.dataset.catDelete);if(!await ask(`Xóa nhóm "${c.name}"? Các video sẽ được chuyển về nhóm Fancam/Video quảng cáo cũ nếu có.`))return;const {error}=await sb.from('tracked_items').update({category_id:null}).eq('category_id',c.id);if(err(error))return;if(!err((await sb.from('youtube_categories').delete().eq('id',c.id)).error))adminPage('youtube-categories')}
+      if(b.dataset.rename){const old=er.find(x=>x.id===b.dataset.rename),name=prompt('Tên Era mới:',old.name);if(name?.trim()&&!err((await sb.from('eras').update({name:name.trim()}).eq('id',old.id)).error))adminPage('youtube-categories')}
     };
-
-    P.onclick=async e=>{
-      const b=e.target.closest('button');
-      if(!b)return;
-      if(b.dataset.rename){
-        const old=er.find(x=>x.id===b.dataset.rename);
-        const name=prompt('Tên Era mới:',old.name);
-        if(name?.trim()&&!err((await sb.from('eras').update({name:name.trim()}).eq('id',old.id)).error))adminPage('youtube','eras')
-      }
-      if(b.dataset.deleteEra&&await ask('Xóa Era đang trống?'))
-        if(!err((await sb.from('eras').delete().eq('id',b.dataset.deleteEra)).error))adminPage('youtube','eras')
-    };
-
-    return; // THÊM DÒNG NÀY
   }
 
-  if(section==='soundcloud'||section==='youtube'){
+  if(section==='youtube'||section==='soundcloud'){
     const p=section==='soundcloud'?'soundcloud':'youtube';
-    const cat=section==='youtube'?sub:'all';
-    const items=allIts.filter(i=>i.platform===p&&(cat==='all'||i.category===cat));
-    const title=p==='soundcloud'?'SoundCloud':cat==='fancam'?'YouTube · Fancam':'YouTube · Video quảng cáo';
+    const {data:cats,error:ce}=p==='youtube'?await sb.from('youtube_categories').select('*').eq('is_active',true).order('sort_order',{ascending:true}):{data:[],error:null};if(ce)throw ce;
+    const items=allIts.filter(i=>i.platform===p),active=items.filter(i=>!i.archived_at);
+    const selectedCat=p==='youtube'?(cats||[]).find(c=>c.id===sub)||null:null;
+    const targetCat=selectedCat||(p==='youtube'?(cats||[])[0]:null);
     const sumLabel=p==='youtube'?'lượt xem':'lượt phát';
-    const active=items.filter(i=>!i.archived_at);
-    P.innerHTML=`<div class=admin-page-heading><div><h3>${title}</h3><p class=mut>${active.length} nội dung đang theo dõi · ${items.filter(i=>i.archived_at).length} đã lưu trữ</p></div></div>
-      <div class=card><b>＋ Thêm link mới</b><p class=mut>Dán một hoặc nhiều link, mỗi dòng một link. Hệ thống tự lấy tiêu đề, ảnh và số liệu hiện tại khi thêm; các lần sau được cập nhật bởi lịch đồng bộ.</p>
+    P.innerHTML=`<div class=admin-page-heading><div><h3>${p==='youtube'?'YouTube · Nội dung':'SoundCloud'}</h3><p class=mut>${active.length} nội dung đang theo dõi · ${items.filter(i=>i.archived_at).length} đã lưu trữ</p></div></div>
+      ${p==='youtube'?`<div class=card><label>Nhóm nội dung<select id=target-category>${(cats||[]).map(c=>`<option value="${c.id}" ${c.id===targetCat?.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label><p class=mut>Muốn tạo nhóm mới hoặc chỉnh Era? Dùng mục “Quản lý nhóm / Era” bên trái.</p></div>`:''}
+      <div class=card><b>＋ Thêm link mới</b><p class=mut>Dán một hoặc nhiều link, mỗi dòng một link. Hệ thống vẫn dùng add-item hiện tại để lấy metadata và số liệu; sau đó gắn video vào nhóm đã chọn.</p>
       <form id=add-form class=f style="flex-direction:column"><textarea name=urls rows=3 required placeholder="${p==='youtube'?'https://www.youtube.com/watch?v=…':'https://soundcloud.com/artist/track'}"></textarea>
-      ${p==='youtube'?`<div class=f><label>Phân loại<select name=category><option value="${cat==='promo'?'promo':'fancam'}">${cat==='promo'?'Video quảng cáo':'Fancam'}</option></select></label>${cat==='fancam'?`<label>Era<select name=era>${eraOpts('')}<option value="__new">＋ Tạo era mới…</option></select></label><label id=new-era-wrap style="display:none">Tên era mới<input name=newera></label>`:''}<button>Thêm và bắt đầu theo dõi</button></div>`:`<button>Thêm và bắt đầu theo dõi</button>`}
-      </form><div id=add-result></div></div><div id=edit-box></div><h3>Danh sách nội dung</h3>${itemTable(items)}`;
-    const form=$('#add-form');
-    if(form.era){form.era.onchange=()=>{$('#new-era-wrap').style.display=form.era.value==='__new'?'flex':'none'}}
+      ${p==='youtube'?`<label>Era (tùy chọn)<select name=era><option value="">Không chia Era</option>${eraOpts('')}<option value="__new">＋ Tạo Era mới…</option></select></label><label id=new-era-wrap style="display:none">Tên Era mới<input name=newera></label>`:''}<button>Thêm và bắt đầu theo dõi</button></form><div id=add-result></div></div>
+      <div id=edit-box></div><h3>Danh sách nội dung</h3>${itemTable(items)}`;
+    if(p==='youtube')$('#target-category').onchange=()=>adminPage('youtube',$('#target-category').value);
+    const form=$('#add-form');if(form.era)form.era.onchange=()=>{$('#new-era-wrap').style.display=form.era.value==='__new'?'flex':'none'};
     form.onsubmit=async e=>{e.preventDefault();const urls=form.urls.value.split('\n').map(x=>x.trim()).filter(Boolean);let eraId=form.era?.value||null;
-      const needsEra=p==='youtube'&&cat==='fancam'&&urls.some(u=>/youtu/i.test(u));
-      if(needsEra&&eraId==='__new'){const name=form.newera.value.trim();if(!name)return alert('Nhập tên era mới.');const {data,error}=await sb.from('eras').insert({name,sort_order:Math.max(0,...er.map(x=>x.sort_order))+1}).select().single();if(err(error))return;eraId=data.id}
-      const out=$('#add-result');out.textContent='Đang xử lý từng link…';const results=[];
-      for(const url of urls){try{const r=await fetch(API+'/functions/v1/add-item',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({url,category:cat==='all'?'promo':cat,era_id:needsEra?eraId:null})});const j=await r.json();results.push(r.ok?`✓ ${esc(j.item.title)} — ${fmt(j.count)} ${sumLabel}${j.warning?' (sẽ được bổ sung khi đồng bộ)':''}`:`<span class=err>✕ ${esc(url)}: ${esc(j.error||r.status)}</span>`)}catch(x){results.push(`<span class=err>✕ ${esc(url)}: ${esc(x.message)}</span>`)}}
+      if(p==='youtube'&&!targetCat)return alert('Hãy tạo nhóm YouTube trước.');
+      if(p==='youtube'&&targetCat.has_eras&&eraId==='__new'){const name=form.newera.value.trim();if(!name)return alert('Nhập tên Era mới.');const {data,error}=await sb.from('eras').insert({name,sort_order:Math.max(0,...er.map(x=>x.sort_order))+1}).select().single();if(err(error))return;eraId=data.id}
+      if(p==='youtube'&&targetCat.has_eras&&eraId==='__new')return;
+      if(p==='youtube'&&targetCat.has_eras&&eraId&&!er.some(x=>x.id===eraId)&&eraId!=='__new')return alert('Era không hợp lệ.');
+      const legacyCategory=targetCat?.slug==='fancam'?'fancam':'promo';const out=$('#add-result');out.textContent='Đang xử lý từng link…';const results=[];
+      for(const url of urls){try{const r=await fetch(API+'/functions/v1/add-item',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({url,category:p==='youtube'?legacyCategory:'all',era_id:p==='youtube'&&targetCat.has_eras?eraId:null})});const j=await r.json();if(!r.ok)throw new Error(j.error||`HTTP ${r.status}`);
+          if(p==='youtube'&&j.item?.id){const {error}=await sb.from('tracked_items').update({category_id:targetCat.id,era_id:targetCat.has_eras?(eraId||null):null}).eq('id',j.item.id);if(error)throw error;}
+          results.push(`✓ ${esc(j.item.title)} — ${fmt(j.count)} ${sumLabel}${j.warning?' (sẽ được bổ sung khi đồng bộ)':''}`)
+        }catch(x){results.push(`<span class=err>✕ ${esc(url)}: ${esc(x.message)}</span>`)}}
       out.innerHTML=results.join('<br>')+`<p><button class=s id=reload-items>Tải lại danh sách</button></p>`;$('#reload-items').onclick=()=>adminPage(section,sub);
     };
     bindItemTable(items);
   }
-
 
   if(section==='system'&&sub==='snapshots'){
     P.innerHTML=`<h3>Snapshot thủ công · Công cụ nâng cao</h3><p class=notice>Không cần nhập Snapshot mỗi ngày. Dữ liệu được lấy tự động qua daily-sync. Chỉ dùng trang này để sửa hoặc bổ sung dữ liệu khi API gặp sự cố.</p>
