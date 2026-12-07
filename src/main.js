@@ -1,18 +1,19 @@
 import {sb,API} from './supabase.js';
 import './style.css';
+import {t,numLocale,initUi,onUiChange,setSiteTitle} from './ui.js';
 const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=n=>n==null?'—':Number(n).toLocaleString('vi-VN');
-const unit=p=>p==='youtube'?'lượt xem':'lượt phát', metric=p=>p==='youtube'?'views':'plays';
+const fmt=n=>n==null?'—':Number(n).toLocaleString(numLocale());
+const unit=p=>p==='youtube'?t('views'):t('plays'), metric=p=>p==='youtube'?'views':'plays';
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh'}).format(new Date());
 const COL=['#c98a1b','#e2735b','#6f9a78'];
 async function all(mk){let o=[],i=0;for(;;){const{data,error}=await mk().range(i,i+999);if(error)throw error;o=o.concat(data);if(data.length<1000)return o;i+=1000}}
 function ask(msg){return new Promise(r=>{$('#dmsg').textContent=msg;const d=$('#dlg');d.onclose=()=>r(d.returnValue==='yes');d.showModal()})}
 function dl(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.download=name;a.click()}
-const delta=r=>r.delta==null?'—':(r.delta>=0?'+':'')+fmt(r.delta)+(r.is_multi_day?` (thay đổi ${r.days_gap} ngày)`:'');
+const delta=r=>r.delta==null?'—':(r.delta>=0?'+':'')+fmt(r.delta)+(r.is_multi_day?` (${t('days_change',r.days_gap)})`:'');
 
 function chart(series){ // series:[{name,pts:[[YYYY-MM-DD,value]]}]
-  const pts=series.flatMap(s=>s.pts);if(pts.length<2)return '<p class=mut>Chưa đủ dữ liệu để vẽ biểu đồ.</p>';
+  const pts=series.flatMap(s=>s.pts);if(pts.length<2)return `<p class=mut>${t('chart_empty')}</p>`;
   const W=640,H=230,L=58,t=d=>Date.parse(d),ts=pts.map(p=>t(p[0])),t0=Math.min(...ts),t1=Math.max(...ts);
   const vs=pts.map(p=>p[1]);let lo=Math.min(...vs),hi=Math.max(...vs);if(lo===hi){lo-=1;hi+=1}
   const x=d=>L+(t1===t0?0:(t(d)-t0)/(t1-t0))*(W-L-12),y=v=>H-28-(v-lo)/(hi-lo)*(H-48);
@@ -22,7 +23,7 @@ function chart(series){ // series:[{name,pts:[[YYYY-MM-DD,value]]}]
   <text x="2" y="${y(hi)+4}">${fmt(hi)}</text><text x="2" y="${y(lo)+4}">${fmt(lo)}</text><text x="${L}" y="${H-8}">${ds[0]}</text><text x="${W-12}" y="${H-8}" text-anchor="end">${ds[ds.length-1]}</text>${lines}</svg></div>`+
   (series.length>1?'<p class=mut>'+series.map((s,i)=>`<span style="color:${COL[i%3]}">●</span> ${esc(s.name)}`).join(' &nbsp; ')+'</p>':'');
 }
-const itemRow=(it,r)=>`<a class=item href="#/item/${it.id}">${it.artwork_url?`<img src="${esc(it.artwork_url)}" alt="" loading=lazy>`:'<span class=ph></span>'}<div><b>${esc(it.title)}</b><br><span class=mut>${esc(it.artist||'')}</span></div><div style="flex:none;text-align:right"><b>${fmt(r?.metric_value)}</b> <span class=mut>${unit(it.platform)}</span><br><span class=mut>${r?delta(r):'Chưa có dữ liệu'}</span></div></a>`;
+const itemRow=(it,r)=>`<a class=item href="#/item/${it.id}">${it.artwork_url?`<img src="${esc(it.artwork_url)}" alt="" loading=lazy>`:'<span class=ph></span>'}<div><b>${esc(it.title)}</b><br><span class=mut>${esc(it.artist||'')}</span></div><div style="flex:none;text-align:right"><b>${fmt(r?.metric_value)}</b> <span class=mut>${unit(it.platform)}</span><br><span class=mut>${r?delta(r):t('no_data')}</span></div></a>`;
 
 async function overview(){
   const {data:items,error:ie}=await sb.from('tracked_items').select('id,platform').eq('is_active',true).is('archived_at',null);if(ie)throw ie;
@@ -36,45 +37,45 @@ async function overview(){
   const latestDate=[...rows].map(r=>r.snapshot_date).sort().at(-1);
   const todayGrowth=m=>{const n=daily(m).find(x=>x[0]===latestDate)?.[1];return n==null?'—':(n>=0?'+':'')+fmt(n)};
   const series=m=>({name:m==='views'?'YouTube':'SoundCloud',pts:daily(m)});
-  const tableRows=['views','plays'].map(m=>{const d=daily(m),v=d.at(-1);return `<tr><td><b>${m==='views'?'YouTube':'SoundCloud'}</b></td><td>${v?.[0]||'—'}</td><td class="${(v?.[1]||0)>=0?'ok':'err'}"><b>${v?(v[1]>=0?'+':'')+fmt(v[1]):'—'}</b></td><td>${d.length} ngày có dữ liệu</td></tr>`}).join('');
-  app.innerHTML=`<h2>Tổng quan</h2>${stale?'<p class=err>⚠ Dữ liệu chưa được cập nhật trong hơn 30 giờ qua.</p>':''}
-  <div class=grid><div class=card><span class=mut>Hôm gần nhất · YouTube</span><div class=big>${todayGrowth('views')}</div><span class=mut>${latestDate}</span></div><div class=card><span class=mut>Hôm gần nhất · SoundCloud</span><div class=big>${todayGrowth('plays')}</div><span class=mut>${latestDate}</span></div></div>
-  <h3>Bảng tăng trưởng theo ngày</h3><div class=sc><table><thead><tr><th>Nền tảng</th><th>Ngày gần nhất</th><th>Mức tăng</th><th>Lịch sử</th></tr></thead><tbody>${tableRows}</tbody></table></div>
-  <h3>Biểu đồ tăng trưởng theo ngày</h3><div class=card><b>YouTube · lượt xem tăng thêm</b>${chart([series('views')])}</div><br><div class=card><b>SoundCloud · lượt phát tăng thêm</b>${chart([series('plays')])}</div>
-  <h3>Cột mốc mới nhất</h3>${(ms||[]).map(m=>`<p>🏆 <b>${esc(m.label)}</b> ${m.tracked_items?'— '+esc(m.tracked_items.title):''} <span class=mut>${new Date(m.reached_at).toLocaleDateString('vi-VN')}</span></p>`).join('')||'<p class=mut>Chưa có cột mốc nào đạt được.</p>'}`;
+  const tableRows=['views','plays'].map(m=>{const d=daily(m),v=d.at(-1);return `<tr><td><b>${m==='views'?'YouTube':'SoundCloud'}</b></td><td>${v?.[0]||'—'}</td><td class="${(v?.[1]||0)>=0?'ok':'err'}"><b>${v?(v[1]>=0?'+':'')+fmt(v[1]):'—'}</b></td><td>${t('days_with_data',d.length)}</td></tr>`}).join('');
+  app.innerHTML=`<h2>${t('overview')}</h2>${stale?`<p class=err>${t('stale')}</p>`:''}
+  <div class=grid><div class=card><span class=mut>${t('latest_yt')}</span><div class=big>${todayGrowth('views')}</div><span class=mut>${latestDate}</span></div><div class=card><span class=mut>${t('latest_sc')}</span><div class=big>${todayGrowth('plays')}</div><span class=mut>${latestDate}</span></div></div>
+  <h3>${t('daily_table')}</h3><div class=sc><table><thead><tr><th>${t('th_platform')}</th><th>${t('th_date')}</th><th>${t('th_gain')}</th><th>${t('th_hist')}</th></tr></thead><tbody>${tableRows}</tbody></table></div>
+  <h3>${t('daily_chart')}</h3><div class=card><b>${t('yt_gain')}</b>${chart([series('views')])}</div><br><div class=card><b>${t('sc_gain')}</b>${chart([series('plays')])}</div>
+  <h3>${t('latest_ms')}</h3>${(ms||[]).map(m=>`<p>🏆 <b>${esc(m.label)}</b> ${m.tracked_items?'— '+esc(m.tracked_items.title):''} <span class=mut>${new Date(m.reached_at).toLocaleDateString(numLocale())}</span></p>`).join('')||`<p class=mut>${t('no_ms')}</p>`}`;
 }
 async function list(p){
   const {data:its,error}=await sb.from('tracked_items').select('*').eq('platform',p).eq('is_active',true).is('archived_at',null).order('title');if(error)throw error;
   const ids=its.map(i=>i.id),rows=ids.length?await all(()=>sb.from('item_daily_change').select('*').in('tracked_item_id',ids).order('snapshot_date')):[];
   const last={};rows.forEach(r=>{if(!last[r.tracked_item_id]||r.snapshot_date>=last[r.tracked_item_id].snapshot_date)last[r.tracked_item_id]=r});
   const row=a=>[...a].sort((x,y)=>(last[y.id]?.metric_value||0)-(last[x.id]?.metric_value||0)).map(i=>itemRow(i,last[i.id])).join('');
-  if(p==='soundcloud'){app.innerHTML=`<h2>SoundCloud <span class=mut style="font-size:15px">· ${its.length} bài</span></h2>`+(row(its)||'<p class=mut>Chưa có bài nào.</p>');return}
+  if(p==='soundcloud'){app.innerHTML=`<h2>SoundCloud <span class=mut style="font-size:15px">· ${t('songs',its.length)}</span></h2>`+(row(its)||`<p class=mut>${t('no_songs')}</p>`);return}
   const {data:cats,error:ce}=await sb.from('youtube_categories').select('*').eq('is_active',true).order('sort_order',{ascending:true});if(ce)throw ce;
   const {data:eras,error:ee}=await sb.from('eras').select('*').order('sort_order',{ascending:false});if(ee)throw ee;
   const categories=cats||[];const groups=categories.map(c=>{
     const g=its.filter(i=>i.category_id===c.id || (!i.category_id && ((c.slug==='fancam'&&i.category==='fancam')||(c.slug==='promo'&&i.category!=='fancam'))));
      const direct=g.filter(i=>!c.has_eras||!i.era_id),eraGroups=(c.has_eras?(eras||[]).map(e=>({era:e,items:g.filter(i=>i.era_id===e.id)})).filter(x=>x.items.length):[]);
-    const body=(direct.length?`<div class="yt-group-items">${row(direct)}</div>`:'')+eraGroups.map(x=>`<details class="yt-era" open><summary>${esc(x.era.name)} <span class=mut>· ${x.items.length} video</span></summary>${row(x.items)}</details>`).join('');
-    return `<details class="yt-category" open><summary><span><b>${esc(c.name)}</b><span class=mut> · ${g.length} video</span></span><span class=mut>⌄</span></summary><div class=yt-category-body>${body||'<p class=mut>Chưa có video trong nhóm này.</p>'}</div></details>`;
+    const body=(direct.length?`<div class="yt-group-items">${row(direct)}</div>`:'')+eraGroups.map(x=>`<details class="yt-era" open><summary>${esc(x.era.name)} <span class=mut>· ${t('videos',x.items.length)}</span></summary>${row(x.items)}</details>`).join('');
+    return `<details class="yt-category" open><summary><span><b>${esc(c.name)}</b><span class=mut> · ${t('videos',g.length)}</span></span><span class=mut>⌄</span></summary><div class=yt-category-body>${body||`<p class=mut>${t('no_cat_video')}</p>`}</div></details>`;
   }).join('');
-  app.innerHTML=`<h2>YouTube</h2>${groups||'<p class=mut>Chưa có nhóm nội dung nào.</p>'}`;
+  app.innerHTML=`<h2>YouTube</h2>${groups||`<p class=mut>${t('no_cat')}</p>`}`;
 }
 async function detail(id){
   const {data:it,error}=await sb.from('tracked_items').select('*').eq('id',id).maybeSingle();if(error)throw error;
-  if(!it){app.innerHTML='<p>Không tìm thấy (có thể đã được lưu trữ). <a href="#/">Về trang chủ</a></p>';return}
+  if(!it){app.innerHTML=`<p>${t('not_found')} <a href="#/">${t('go_home')}</a></p>`;return}
   const rows=await all(()=>sb.from('item_daily_change').select('*').eq('tracked_item_id',id).order('snapshot_date'));
   const {data:ms}=await sb.from('milestones').select('*').or(`tracked_item_id.eq.${id},tracked_item_id.is.null`).order('threshold');
   const last=rows[rows.length-1],valid=[...rows].reverse().find(r=>r.collection_status!=='suspicious_decrease'),cur=last?.metric_value??0;
   const next=(ms||[]).filter(m=>m.threshold>cur)[0];
   app.innerHTML=`<p><a href="#/${it.platform}">← ${it.platform==='youtube'?'YouTube':'SoundCloud'}</a></p>
-  <div class=item style="align-items:flex-start">${it.artwork_url?`<img src="${esc(it.artwork_url)}" alt="" style="width:120px;height:120px">`:'<span class=ph style="width:120px;height:120px"></span>'}<div><h2 style="margin:0">${esc(it.title)}</h2><span class=mut>${esc(it.artist||'')}</span><br><a href="${esc(it.external_url)}" target=_blank rel="noopener noreferrer">Mở trên ${it.platform==='youtube'?'YouTube':'SoundCloud'} ↗</a></div></div>
-  <div class=grid><div class=card><span class=mut>Hiện tại (${unit(it.platform)})</span><div class=big>${fmt(last?.metric_value)}</div></div>
-  <div class=card><span class=mut>Tăng so với snapshot hợp lệ trước</span><div class=big style="font-size:20px">${last?delta(last):'—'}</div></div>
-  <div class=card><span class=mut>Snapshot hợp lệ gần nhất</span><div class=big style="font-size:20px">${valid?fmt(valid.metric_value):'—'}</div><span class=mut>${valid?.snapshot_date||''}</span></div></div>
-  ${last?.collection_status==='suspicious_decrease'?'<p class=err>⚠ Bộ đếm giảm bất thường ở lần ghi gần nhất — chờ admin kiểm tra.</p>':''}
-  <div class=card><b>Cột mốc tiếp theo</b>${next?`<p>${esc(next.label)}: ${fmt(next.threshold)} — còn ${fmt(next.threshold-cur)}</p><div class=bar><i style="width:${Math.min(100,cur/next.threshold*100).toFixed(1)}%"></i></div>`:'<p class=mut>Chưa đặt cột mốc tiếp theo.</p>'}</div><br>
-  <div class=card><b>Lịch sử tích luỹ</b>${chart([{name:it.title,pts:rows.map(r=>[r.snapshot_date,r.metric_value])}])}</div><br>
-  <button class=s id=ex>⬇ Xuất CSV lịch sử</button>`;
+  <div class=item style="align-items:flex-start">${it.artwork_url?`<img src="${esc(it.artwork_url)}" alt="" style="width:120px;height:120px">`:'<span class=ph style="width:120px;height:120px"></span>'}<div><h2 style="margin:0">${esc(it.title)}</h2><span class=mut>${esc(it.artist||'')}</span><br><a href="${esc(it.external_url)}" target=_blank rel="noopener noreferrer">${t('open_on',it.platform==='youtube'?'YouTube':'SoundCloud')}</a></div></div>
+  <div class=grid><div class=card><span class=mut>${t('current',unit(it.platform))}</span><div class=big>${fmt(last?.metric_value)}</div></div>
+  <div class=card><span class=mut>${t('gain_prev')}</span><div class=big style="font-size:20px">${last?delta(last):'—'}</div></div>
+  <div class=card><span class=mut>${t('last_valid')}</span><div class=big style="font-size:20px">${valid?fmt(valid.metric_value):'—'}</div><span class=mut>${valid?.snapshot_date||''}</span></div></div>
+  ${last?.collection_status==='suspicious_decrease'?`<p class=err>${t('suspicious')}</p>`:''}
+  <div class=card><b>${t('next_ms')}</b>${next?`<p>${esc(next.label)}: ${fmt(next.threshold)} — ${t('remaining')} ${fmt(next.threshold-cur)}</p><div class=bar><i style="width:${Math.min(100,cur/next.threshold*100).toFixed(1)}%"></i></div>`:`<p class=mut>${t('no_next_ms')}</p>`}</div><br>
+  <div class=card><b>${t('history')}</b>${chart([{name:it.title,pts:rows.map(r=>[r.snapshot_date,r.metric_value])}])}</div><br>
+  <button class=s id=ex>${t('export_csv')}</button>`;
   $('#ex').onclick=()=>dl(`${it.platform}-${it.external_id}.csv`,'snapshot_date,metric_value,delta,source,status\n'+rows.map(r=>[r.snapshot_date,r.metric_value,r.delta??'',r.source,r.collection_status].join(',')).join('\n'));
 }
 
@@ -236,12 +237,14 @@ async function adminPage(section='dashboard',sub=''){
     $('#ff').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);if(!err((await sb.from('site_settings').upsert(['site_title','site_description'].map(k=>({key:k,value:f.get(k),is_public:true})))).error)){alert('Đã lưu.');applySettings()}};
   }
 }
-async function applySettings(){const {data}=await sb.from('site_settings').select('*').eq('key','site_title').maybeSingle();if(data?.value){$('#ttl').textContent=data.value;document.title=data.value}}
+async function applySettings(){const {data}=await sb.from('site_settings').select('*').eq('key','site_title').maybeSingle();const old=/^SANGWON Streaming Archive$/i;if(data?.value&&!old.test(data.value.trim()))setSiteTitle(data.value)}
 async function route(){
   const parts=location.hash.slice(2).split('/');
   const [a,b,c]=parts;
-  $('#nav').innerHTML=[['','Tổng quan'],['soundcloud','SoundCloud'],['youtube','YouTube']].map(([h,n])=>`<a href="#/${h}" class="${(a||'')===h?'on':''}">${n}</a>`).join('')+(a==='admin'?'':'');
-  try{if(!a)await overview();else if(a==='soundcloud'||a==='youtube')await list(a);else if(a==='item')await detail(b);else if(a==='admin')await adminPage(b||'dashboard',c||'');else app.innerHTML='<p>Không tìm thấy trang.</p>'}
-  catch(e){app.innerHTML=`<p class=err>Lỗi tải dữ liệu: ${esc(e.message)}. Kiểm tra biến môi trường SUPABASE_URL / SUPABASE_ANON_KEY trên Netlify và các migration.</p>`}
+  $('#nav').innerHTML=[['',t('nav_home')],['soundcloud',t('nav_sc')],['youtube',t('nav_yt')]].map(([h,n])=>`<a href="#/${h}" class="${(a||'')===h?'on':''}">${n}</a>`).join('')+(a==='admin'?'':'');
+  try{if(!a)await overview();else if(a==='soundcloud'||a==='youtube')await list(a);else if(a==='item')await detail(b);else if(a==='admin')await adminPage(b||'dashboard',c||'');else app.innerHTML=`<p>${t('page_nf')}</p>`}
+  catch(e){app.innerHTML=`<p class=err>${esc(t('load_err',e.message))}</p>`}
 }
+initUi();onUiChange(()=>{if(location.hash.slice(2).split('/')[0]!=='admin')route()});
+$('#dno').textContent=t('dlg_no');$('#dyes').textContent=t('dlg_yes');
 addEventListener('hashchange',route);applySettings();route();

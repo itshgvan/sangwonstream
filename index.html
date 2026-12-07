@@ -1,28 +1,40 @@
 <!doctype html>
-<html lang="vi"><head><meta charset="utf-8">
+<html lang="vi" data-theme="normal"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>SANGWON Streaming Archive</title>
+<title>stream for Sangwonn</title>
 <meta name="theme-color" content="#f6e7a6">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;800&family=Pacifico&display=swap" rel="stylesheet">
 </head><body>
-<div class="spine" aria-hidden="true">★ this archive holds every stream ♡ sangwon ★ this archive holds every stream ♡ sangwon ★ this archive holds every stream ♡ sangwon ★</div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="lights" id="lights" aria-hidden="true"></div>
+<div class="season" id="season" aria-hidden="true"></div>
+<div class="spine" aria-hidden="true" data-i18n="spine"></div>
+
+<!-- Nút điều khiển ở góc: concept · ngôn ngữ · nhạc -->
+<div class="ctl" role="group" aria-label="Settings">
+  <button type="button" id="btnTheme" class="cb"><span class="ic">🎄</span></button>
+  <button type="button" id="btnLang" class="cb"><span class="ic">VI</span></button>
+  <button type="button" id="btnMusic" class="cb" aria-pressed="false"><span class="ic">♪</span></button>
+  <span id="musicHint" class="hint" role="status"></span>
+</div>
+
 <div class="decor" aria-hidden="true">
-  <img class="deco d1" src="/decor/01.png" alt="" onerror="this.remove()">
-  <img class="deco d2" src="/decor/02.png" alt="" onerror="this.remove()">
-  <img class="deco d3" src="/decor/03.png" alt="" onerror="this.remove()">
-  <img class="deco d4" src="/decor/04.png" alt="" onerror="this.remove()">
+  <img class="deco d1" src="/decor/01.png" alt="">
+  <img class="deco d2" src="/decor/02.png" alt="">
+  <img class="deco d3" src="/decor/03.png" alt="">
+  <img class="deco d4" src="/decor/04.png" alt="">
 </div>
 <header class="top">
-  <div class="logo"><span class="star" aria-hidden="true">★</span><h1 id="ttl">SANGWON Streaming Archive</h1></div>
-  <nav id="nav" aria-label="Điều hướng"></nav>
+  <div class="logo"><span class="star" aria-hidden="true">★</span><h1 id="ttl">stream for Sangwonn</h1><span class="logo-sub" aria-hidden="true">♡ ♡ ♡</span></div>
+  <nav id="nav" aria-label="Navigation"></nav>
 </header>
-<main id="app">Đang tải…</main>
+<main id="app">…</main>
 <footer class="foot">
-  <img class="deco d5" src="/decor/05.png" alt="" onerror="this.remove()">
-  <p>♡ Cập nhật mỗi ngày lúc 00:05 giờ Việt Nam ♡</p>
+  <img class="deco d5" src="/decor/05.png" alt="">
+  <p id="footTxt"></p>
 </footer>
-<dialog id="dlg"><p id="dmsg"></p><form method="dialog" class="f"><button value="no" class="s">Huỷ</button><button value="yes" class="d">Xác nhận</button></form></dialog>
+<dialog id="dlg"><p id="dmsg"></p><form method="dialog" class="f"><button value="no" class="s" id="dno">Huỷ</button><button value="yes" class="d" id="dyes">Xác nhận</button></form></dialog>
 <script type="module" src="/src/main.js"></script>
 </body></html>

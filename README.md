@@ -32,3 +32,14 @@ npm run dev
 ## Ảnh trang trí
 Bỏ `01.png`–`05.png` vào `public/decor/` (PNG nền trong suốt là đẹp nhất). Thiếu ảnh nào thì vị trí đó tự ẩn.
 01 góc trái header, 02 góc phải header, 03/04 hai góc dưới (chỉ hiện màn hình ≥1400px), 05 cuối trang.
+
+## v3 — giao diện "stream for Sangwonn"
+- `src/ui.js`: toàn bộ phần giao diện mới (ngôn ngữ VI/EN, concept thường/Giáng sinh, nhạc, hiệu ứng).
+- 3 nút ở góc phải trên: 🎄/🌼 đổi concept · VI/EN đổi ngôn ngữ · 🎵/🔇 bật/tắt nhạc. Lựa chọn được nhớ trong trình duyệt
+  (lần đầu: tháng 12 tự vào concept Giáng sinh, ngôn ngữ theo trình duyệt).
+- Nhạc là nhạc hộp tự tổng hợp bằng WebAudio (không cần file mp3, không dính bản quyền). Trình duyệt chặn tự phát nên cần bấm nút lần đầu.
+  Muốn dùng file nhạc riêng: bỏ vào `public/music/` rồi thay `music` trong `ui.js` bằng thẻ `<audio>`.
+- Ảnh theo mùa: `public/decor/xmas-01.png`… (xem `public/decor/README.txt`).
+- Tên web mặc định là "stream for Sangwonn"; nếu Admin → Cài đặt có đặt tên khác thì tên đó được ưu tiên
+  (riêng giá trị cũ "SANGWON Streaming Archive" bị bỏ qua).
+- Trang Admin vẫn giữ tiếng Việt như cũ.
