@@ -55,7 +55,7 @@ async function list(p){
   const {data:eras,error:ee}=await sb.from('eras').select('*').order('sort_order',{ascending:false});if(ee)throw ee;
   const categories=cats||[];const groups=categories.map(c=>{
     const g=its.filter(i=>i.category_id===c.id || (!i.category_id && ((c.slug==='fancam'&&i.category==='fancam')||(c.slug==='promo'&&i.category!=='fancam'))));
-    const direct=g.filter(i=>!c.has_eras||!i.era_id),eraGroups=(c.has_eras?(eras||[]).map(e=>({era:e,items:g.filter(i=>i.era_id===e.id)}).filter(x=>x.items.length):[]);
+     const direct=g.filter(i=>!c.has_eras||!i.era_id),eraGroups=(c.has_eras?(eras||[]).map(e=>({era:e,items:g.filter(i=>i.era_id===e.id)})).filter(x=>x.items.length):[]);
     const body=(direct.length?`<div class="yt-group-items">${row(direct)}</div>`:'')+eraGroups.map(x=>`<details class="yt-era" open><summary>${esc(x.era.name)} <span class=mut>· ${x.items.length} video</span></summary>${row(x.items)}</details>`).join('');
     return `<details class="yt-category" open><summary><span><b>${esc(c.name)}</b><span class=mut> · ${g.length} video</span></span><span class=mut>⌄</span></summary><div class=yt-category-body>${body||'<p class=mut>Chưa có video trong nhóm này.</p>'}</div></details>`;
   }).join('');
