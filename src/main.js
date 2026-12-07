@@ -42,7 +42,6 @@ async function overview(){
   <div class=grid><div class=card><span class=mut>Hôm gần nhất · YouTube</span><div class=big>${todayGrowth('views')}</div><span class=mut>${latestDate||'Chưa có snapshot'}</span></div><div class=card><span class=mut>Hôm gần nhất · SoundCloud</span><div class=big>${todayGrowth('plays')}</div><span class=mut>${latestDate||'Chưa có snapshot'}</span></div></div>
   <h3>Bảng tăng trưởng theo ngày</h3><div class=sc><table><thead><tr><th>Nền tảng</th><th>Ngày gần nhất</th><th>Mức tăng</th><th>Lịch sử</th></tr></thead><tbody>${tableRows}</tbody></table></div>
   <h3>Biểu đồ tăng trưởng theo ngày</h3><div class=card><b>YouTube · lượt xem tăng thêm</b>${chart([series('views')])}</div><br><div class=card><b>SoundCloud · lượt phát tăng thêm</b>${chart([series('plays')])}</div>
-  <h3>Đồng bộ gần đây</h3><div class=sc><table>${(runs||[]).map(r=>`<tr><td>${new Date(r.started_at).toLocaleString('vi-VN')}</td><td class="${r.status==='success'?'ok':r.status==='running'?'':'err'}">${esc(r.status)}</td><td class=mut>${esc(r.message)}</td></tr>`).join('')||'<tr><td class=mut>Chưa có lần đồng bộ nào</td></tr>'}</table></div>
   <h3>Cột mốc mới nhất</h3>${(ms||[]).map(m=>`<p>🏆 <b>${esc(m.label)}</b> ${m.tracked_items?'— '+esc(m.tracked_items.title):''} <span class=mut>${new Date(m.reached_at).toLocaleDateString('vi-VN')}</span></p>`).join('')||'<p class=mut>Chưa có cột mốc nào đạt được.</p>'}`;
 }
 async function list(p){
