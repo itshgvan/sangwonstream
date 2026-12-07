@@ -1,6 +1,7 @@
 import {sb,API} from './supabase.js';
 import './style.css';
-import {t,numLocale,initUi,onUiChange,setSiteTitle} from './ui.js';
+import {t,numLocale,initUi,onUiChange,setSiteTitle,trText,celebrate} from './ui.js';
+import {runCounts} from './counters.js';
 const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>n==null?'—':Number(n).toLocaleString(numLocale());
@@ -8,10 +9,12 @@ const unit=p=>p==='youtube'?t('views'):t('plays'), metric=p=>p==='youtube'?'view
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh'}).format(new Date());
 const COL=['#c98a1b','#e2735b','#6f9a78'];
 async function all(mk){let o=[],i=0;for(;;){const{data,error}=await mk().range(i,i+999);if(error)throw error;o=o.concat(data);if(data.length<1000)return o;i+=1000}}
-function ask(msg){return new Promise(r=>{$('#dmsg').textContent=msg;const d=$('#dlg');d.onclose=()=>r(d.returnValue==='yes');d.showModal()})}
+function ask(msg){return new Promise(r=>{$('#dmsg').textContent=trText(msg);const d=$('#dlg');d.onclose=()=>r(d.returnValue==='yes');d.showModal()})}
 function dl(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.download=name;a.click()}
 const delta=r=>r.delta==null?'—':(r.delta>=0?'+':'')+fmt(r.delta)+(r.is_multi_day?` (${t('days_change',r.days_gap)})`:'');
 
+const cnt=(n,o={})=>n==null?'—':`<span class="cnt" data-n="${n}"${o.sign?' data-sign=1':''}${o.ms?.length?` data-ms="${o.ms.join(',')}"`:''}>${o.sign&&n>=0?'+':''}${fmt(n)}</span>`;
+const banner=(key,text)=>`<div class="ms-banner" id="msb" data-key="${esc(key)}" role="status"><span class="ms-emoji" aria-hidden="true">🎉</span><div class="ms-txt"><b>${t('congrats')}</b><br>${esc(text)}</div><button class="s" type="button">${t('replay')}</button></div>`;
 function chart(series){ // series:[{name,pts:[[YYYY-MM-DD,value]]}]
   const pts=series.flatMap(s=>s.pts);if(pts.length<2)return `<p class=mut>${t('chart_empty')}</p>`;
   const W=640,H=230,L=58,tm=d=>Date.parse(d),ts=pts.map(p=>tm(p[0])),t0=Math.min(...ts),t1=Math.max(...ts);
@@ -23,26 +26,38 @@ function chart(series){ // series:[{name,pts:[[YYYY-MM-DD,value]]}]
   <text x="2" y="${y(hi)+4}">${fmt(hi)}</text><text x="2" y="${y(lo)+4}">${fmt(lo)}</text><text x="${L}" y="${H-8}">${ds[0]}</text><text x="${W-12}" y="${H-8}" text-anchor="end">${ds[ds.length-1]}</text>${lines}</svg></div>`+
   (series.length>1?'<p class=mut>'+series.map((s,i)=>`<span style="color:${COL[i%3]}">●</span> ${esc(s.name)}`).join(' &nbsp; ')+'</p>':'');
 }
-const itemRow=(it,r)=>`<a class=item href="#/item/${it.id}">${it.artwork_url?`<img src="${esc(it.artwork_url)}" alt="" loading=lazy>`:'<span class=ph></span>'}<div><b>${esc(it.title)}</b><br><span class=mut>${esc(it.artist||'')}</span></div><div style="flex:none;text-align:right"><b>${fmt(r?.metric_value)}</b> <span class=mut>${unit(it.platform)}</span><br><span class=mut>${r?delta(r):t('no_data')}</span></div></a>`;
+const itemRow=(it,r)=>`<a class=item href="#/item/${it.id}">${it.artwork_url?`<img src="${esc(it.artwork_url)}" alt="" loading=lazy>`:'<span class=ph></span>'}<div><b>${esc(it.title)}</b><br><span class=mut>${esc(it.artist||'')}</span></div><div style="flex:none;text-align:right"><b>${cnt(r?.metric_value)}</b> <span class=mut>${unit(it.platform)}</span><br><span class=mut>${r?delta(r):t('no_data')}</span></div></a>`;
 
 async function overview(){
-  const {data:items,error:ie}=await sb.from('tracked_items').select('id,platform').eq('is_active',true).is('archived_at',null);if(ie)throw ie;
-  const ids=new Set((items||[]).map(i=>i.id));
+  const {data:items,error:ie}=await sb.from('tracked_items').select('id,platform,title,artist,artwork_url').eq('is_active',true).is('archived_at',null);if(ie)throw ie;
+  const ids=new Set((items||[]).map(i=>i.id)),byId=Object.fromEntries((items||[]).map(i=>[i.id,i]));
   const rows=(await all(()=>sb.from('item_daily_change').select('tracked_item_id,metric_type,snapshot_date,delta,is_multi_day,days_gap,collection_status').order('snapshot_date'))).filter(r=>ids.has(r.tracked_item_id)&&r.delta!=null&&r.collection_status!=='suspicious_decrease');
   const {data:lo}=await sb.from('sync_logs').select('started_at').eq('kind','run').in('status',['success','partial']).order('id',{ascending:false}).limit(1);
   const stale=!lo?.length||Date.now()-Date.parse(lo[0].started_at)>30*36e5;
   const {data:runs}=await sb.from('sync_logs').select('*').eq('kind','run').order('id',{ascending:false}).limit(5);
-  const {data:ms}=await sb.from('milestones').select('label,reached_at,tracked_items(title)').not('reached_at','is',null).order('reached_at',{ascending:false}).limit(5);
+  const {data:ms}=await sb.from('milestones').select('id,label,reached_at,tracked_items(title)').not('reached_at','is',null).order('reached_at',{ascending:false}).limit(5);
   const daily=(m)=>{const o={};rows.filter(r=>r.metric_type===m).forEach(r=>{o[r.snapshot_date]=(o[r.snapshot_date]||0)+Number(r.delta||0)});return Object.entries(o).sort((a,b)=>a[0].localeCompare(b[0]))};
   const latestDate=[...rows].map(r=>r.snapshot_date).sort().at(-1);
-  const todayGrowth=m=>{const n=daily(m).find(x=>x[0]===latestDate)?.[1];return n==null?'—':(n>=0?'+':'')+fmt(n)};
+  const todayGrowth=m=>{const n=daily(m).find(x=>x[0]===latestDate)?.[1];return n==null?'—':cnt(n,{sign:true})};
+  // 🔥 Hôm nay tăng mạnh nhất: top 3 theo từng nền tảng (lượt xem và lượt phát không cộng lẫn nhau được)
+  const lastDate=p=>rows.filter(r=>byId[r.tracked_item_id]?.platform===p).map(r=>r.snapshot_date).sort().at(-1);
+  const hotTop=p=>{const d=lastDate(p);return {d,list:rows.filter(r=>r.snapshot_date===d&&byId[r.tracked_item_id]?.platform===p&&r.delta>0).sort((a,b)=>b.delta-a.delta).slice(0,3)}};
+  const hotHtml=p=>{const {d,list}=hotTop(p);if(!list.length)return `<p class=mut>${t('hot_empty')}</p>`;const max=list[0].delta;
+    return `<p class=mut style="margin:0 0 10px">${t('hot_note',d)}</p>`+list.map((r,i)=>{const it=byId[r.tracked_item_id];
+      return `<a class="item hot-row r${i+1}" href="#/item/${it.id}"><span class=medal aria-hidden=true>${['🥇','🥈','🥉'][i]}</span>${it.artwork_url?`<img src="${esc(it.artwork_url)}" alt="" loading=lazy>`:'<span class=ph></span>'}<div><b>${esc(it.title)}</b><br><span class=mut>${esc(it.artist||'')}</span><div class=bar><i style="--w:${Math.max(6,r.delta/max*100).toFixed(1)}%"></i></div></div><div style="flex:none;text-align:right"><b>${cnt(r.delta,{sign:true})}</b> <span class=mut>${unit(it.platform)}</span></div></a>`}).join('')};
+  const hotDef=hotTop('youtube').list.length?'youtube':'soundcloud';
+  const hotBlock=`<h3>${t('hot_title')}</h3><div class=hot-tabs>${['youtube','soundcloud'].map(p=>`<button type=button class="hot-tab${p===hotDef?'':' s'}" data-p=${p}>${p==='youtube'?'YouTube':'SoundCloud'}</button>`).join('')}</div><div id=hot>${hotHtml(hotDef)}</div>`;
+  const newest=(ms||[]).find(m=>m.reached_at&&Date.now()-Date.parse(m.reached_at)<=3*864e5);
+  const msb=newest?banner('ov-'+newest.id,t('ms_hit',newest.tracked_items?.title,newest.label)):'';
   const series=m=>({name:m==='views'?'YouTube':'SoundCloud',pts:daily(m)});
   const tableRows=['views','plays'].map(m=>{const d=daily(m),v=d.at(-1);return `<tr><td><b>${m==='views'?'YouTube':'SoundCloud'}</b></td><td>${v?.[0]||'—'}</td><td class="${(v?.[1]||0)>=0?'ok':'err'}"><b>${v?(v[1]>=0?'+':'')+fmt(v[1]):'—'}</b></td><td>${t('days_with_data',d.length)}</td></tr>`}).join('');
-  app.innerHTML=`<h2>${t('overview')}</h2>${stale?`<p class=err>${t('stale')}</p>`:''}
+  app.innerHTML=`<h2>${t('overview')}</h2>${stale?`<p class=err>${t('stale')}</p>`:''}${msb}
   <div class=grid><div class=card><span class=mut>${t('latest_yt')}</span><div class=big>${todayGrowth('views')}</div><span class=mut>${latestDate}</span></div><div class=card><span class=mut>${t('latest_sc')}</span><div class=big>${todayGrowth('plays')}</div><span class=mut>${latestDate}</span></div></div>
+  ${hotBlock}
   <h3>${t('daily_table')}</h3><div class=sc><table><thead><tr><th>${t('th_platform')}</th><th>${t('th_date')}</th><th>${t('th_gain')}</th><th>${t('th_hist')}</th></tr></thead><tbody>${tableRows}</tbody></table></div>
   <h3>${t('daily_chart')}</h3><div class=card><b>${t('yt_gain')}</b>${chart([series('views')])}</div><br><div class=card><b>${t('sc_gain')}</b>${chart([series('plays')])}</div>
   <h3>${t('latest_ms')}</h3>${(ms||[]).map(m=>`<p>🏆 <b>${esc(m.label)}</b> ${m.tracked_items?'— '+esc(m.tracked_items.title):''} <span class=mut>${new Date(m.reached_at).toLocaleDateString(numLocale())}</span></p>`).join('')||`<p class=mut>${t('no_ms')}</p>`}`;
+  document.querySelectorAll('.hot-tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.hot-tab').forEach(x=>x.classList.toggle('s',x!==b));$('#hot').innerHTML=hotHtml(b.dataset.p);runCounts($('#hot'))});
 }
 async function list(p){
   const {data:its,error}=await sb.from('tracked_items').select('*').eq('platform',p).eq('is_active',true).is('archived_at',null).order('title');if(error)throw error;
@@ -67,13 +82,22 @@ async function detail(id){
   const {data:ms}=await sb.from('milestones').select('*').or(`tracked_item_id.eq.${id},tracked_item_id.is.null`).order('threshold');
   const last=rows[rows.length-1],valid=[...rows].reverse().find(r=>r.collection_status!=='suspicious_decrease'),cur=last?.metric_value??0;
   const next=(ms||[]).filter(m=>m.threshold>cur)[0];
+  const thr=[...new Map((ms||[]).map(m=>[m.threshold,m])).values()].sort((a,b)=>a.threshold-b.threshold);
+  const reachedThr=thr.filter(m=>m.threshold<=cur).map(m=>m.threshold);
+  // cột mốc vừa vượt trong 7 ngày (chỉ tính nếu trước đó từng thấp hơn ngưỡng, tránh "chúc mừng" giả khi mới bắt đầu theo dõi)
+  const okRows=rows.filter(x=>x.collection_status!=='suspicious_decrease');
+  const fresh=thr.map(m=>{const r=okRows.find(x=>x.metric_value>=m.threshold);return r&&okRows.some(x=>x.snapshot_date<r.snapshot_date&&x.metric_value<m.threshold)?{m,d:r.snapshot_date}:null})
+    .filter(c=>c&&Date.now()-Date.parse(c.d)<=7*864e5).sort((a,b)=>b.m.threshold-a.m.threshold)[0];
+  const msb=fresh?banner(`det-${id}-${fresh.m.threshold}`,t('ms_hit',it.title,fresh.m.label)):'';
+  const chips=thr.length?`<div class=chips>${thr.map(m=>`<span class="chip${m.threshold<=cur?' on':''}">${m.threshold<=cur?'🏅':'🔒'} ${esc(m.label)}</span>`).join('')}</div>`:'';
   app.innerHTML=`<p><a href="#/${it.platform}">← ${it.platform==='youtube'?'YouTube':'SoundCloud'}</a></p>
   <div class=item style="align-items:flex-start">${it.artwork_url?`<img src="${esc(it.artwork_url)}" alt="" style="width:120px;height:120px">`:'<span class=ph style="width:120px;height:120px"></span>'}<div><h2 style="margin:0">${esc(it.title)}</h2><span class=mut>${esc(it.artist||'')}</span><br><a href="${esc(it.external_url)}" target=_blank rel="noopener noreferrer">${t('open_on',it.platform==='youtube'?'YouTube':'SoundCloud')}</a></div></div>
-  <div class=grid><div class=card><span class=mut>${t('current',unit(it.platform))}</span><div class=big>${fmt(last?.metric_value)}</div></div>
+  ${msb}
+  <div class=grid><div class=card><span class=mut>${t('current',unit(it.platform))}</span><div class=big>${cnt(last?.metric_value,{ms:reachedThr})}</div></div>
   <div class=card><span class=mut>${t('gain_prev')}</span><div class=big style="font-size:20px">${last?delta(last):'—'}</div></div>
   <div class=card><span class=mut>${t('last_valid')}</span><div class=big style="font-size:20px">${valid?fmt(valid.metric_value):'—'}</div><span class=mut>${valid?.snapshot_date||''}</span></div></div>
   ${last?.collection_status==='suspicious_decrease'?`<p class=err>${t('suspicious')}</p>`:''}
-  <div class=card><b>${t('next_ms')}</b>${next?`<p>${esc(next.label)}: ${fmt(next.threshold)} — ${t('remaining')} ${fmt(next.threshold-cur)}</p><div class=bar><i style="width:${Math.min(100,cur/next.threshold*100).toFixed(1)}%"></i></div>`:`<p class=mut>${t('no_next_ms')}</p>`}</div><br>
+  <div class=card><b>${t('next_ms')}</b>${next?`<p>${esc(next.label)}: ${fmt(next.threshold)} — ${t('remaining')} ${fmt(next.threshold-cur)}</p><div class=bar><i style="width:${Math.min(100,cur/next.threshold*100).toFixed(1)}%"></i></div>`:`<p class=mut>${t('no_next_ms')}</p>`}${chips}</div><br>
   <div class=card><b>${t('history')}</b>${chart([{name:it.title,pts:rows.map(r=>[r.snapshot_date,r.metric_value])}])}</div><br>
   <button class=s id=ex>${t('export_csv')}</button>`;
   $('#ex').onclick=()=>dl(`${it.platform}-${it.external_id}.csv`,'snapshot_date,metric_value,delta,source,status\n'+rows.map(r=>[r.snapshot_date,r.metric_value,r.delta??'',r.source,r.collection_status].join(',')).join('\n'));
@@ -151,9 +175,9 @@ async function adminPage(section='dashboard',sub=''){
       <div class=card><span class=mut>SoundCloud · bài đang theo dõi</span><div class=big>${platformItems('soundcloud').length}</div><b>${fmt(T.soundcloud?.total??0)} lượt phát</b></div>
       <div class=card><span class=mut>YouTube · video đang theo dõi</span><div class=big>${platformItems('youtube').length}</div><b>${fmt(T.youtube?.total??0)} lượt xem</b></div>
       <div class=card><span class=mut>Tổng Snapshot đã lưu</span><div class=big>${fmt(counts.count??0)}</div></div>
-      <div class=card><span class=mut>Đồng bộ gần nhất</span><div class=big style="font-size:19px">${last?new Date(last.started_at).toLocaleString('vi-VN'):'Chưa có'}</div><span class="${stale?'err':'ok'}">${last?last.status:'Chưa ghi nhận'}</span></div></div>
+      <div class=card><span class=mut>Đồng bộ gần nhất</span><div class=big style="font-size:19px">${last?new Date(last.started_at).toLocaleString(numLocale()):'Chưa có'}</div><span class="${stale?'err':'ok'}">${last?last.status:'Chưa ghi nhận'}</span></div></div>
       ${stale?'<p class=err>⚠ Chưa có lần đồng bộ thành công gần đây (trong 30 giờ). Kiểm tra Cron, secrets và nhật ký.</p>':'<p class=ok>✓ Có lần đồng bộ thành công trong vòng 30 giờ.</p>'}
-      <h3>Lịch sử đồng bộ</h3><div class=sc><table><tr><th>Thời gian</th><th>Trạng thái</th><th>Chi tiết</th></tr>${(runs.data||[]).map(r=>`<tr><td>${new Date(r.started_at).toLocaleString('vi-VN')}</td><td class="${r.status==='success'?'ok':r.status==='running'?'':'err'}">${esc(r.status)}</td><td>${esc(r.message||'')}</td></tr>`).join('')||'<tr><td colspan=3 class=mut>Chưa có lịch sử đồng bộ.</td></tr>'}</table></div>
+      <h3>Lịch sử đồng bộ</h3><div class=sc><table><tr><th>Thời gian</th><th>Trạng thái</th><th>Chi tiết</th></tr>${(runs.data||[]).map(r=>`<tr><td>${new Date(r.started_at).toLocaleString(numLocale())}</td><td class="${r.status==='success'?'ok':r.status==='running'?'':'err'}">${esc(r.status)}</td><td>${esc(r.message||'')}</td></tr>`).join('')||'<tr><td colspan=3 class=mut>Chưa có lịch sử đồng bộ.</td></tr>'}</table></div>
       <p class=mut>Đồng bộ ngay sẽ lấy số liệu hiện tại từ API cho tất cả nội dung đang hoạt động. Không thể tái tạo lượt xem/lượt phát lịch sử của những ngày trước nếu ngày đó chưa từng được ghi Snapshot.</p>`;
     $('#sync-now').onclick=async()=>{const b=$('#sync-now'),out=$('#sync-result');b.disabled=true;b.textContent='Đang đồng bộ…';out.textContent='Đang gọi Edge Function daily-sync…';try{const r=await fetch(API+'/functions/v1/daily-sync',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({only_missing:false})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.message||j.error||`HTTP ${r.status}`);out.innerHTML=`<b>Hoàn tất:</b> ${fmt(j.ok||0)} thành công · ${fmt(j.failed||0)} lỗi · ${fmt(j.deferred||0)} chờ lượt sau.`;setTimeout(()=>adminPage('dashboard'),1000)}catch(e){out.innerHTML=`<span class=err>Đồng bộ thất bại: ${esc(e.message)}. Kiểm tra quyền admin, Edge Function và secrets.</span>`}finally{b.disabled=false;b.textContent='↻ Đồng bộ ngay'}};
   }
@@ -220,14 +244,14 @@ async function adminPage(section='dashboard',sub=''){
 
   if(section==='system'&&sub==='milestones'){
     const {data:ms,error}=await sb.from('milestones').select('*,tracked_items(title)').order('threshold');if(error)throw error;
-    P.innerHTML=`<h3>Cột mốc</h3><form id=fm class=f><select name=item><option value="">Tất cả (toàn cục)</option>${opts()}</select><input name=label placeholder="Tên cột mốc, ví dụ: 1 triệu" required><input type=number min=1 name=th placeholder="Ngưỡng" required><button>Thêm cột mốc</button></form><div class=sc><table>${(ms||[]).map(m=>`<tr><td>${esc(m.label)}</td><td>${fmt(m.threshold)}</td><td>${esc(m.tracked_items?.title||'Toàn cục')}</td><td>${m.reached_at?'✓ '+new Date(m.reached_at).toLocaleDateString('vi-VN'):'Chưa đạt'}</td><td><button class=d data-delete-ms="${m.id}">Xóa</button></td></tr>`).join('')}</table></div>`;
+    P.innerHTML=`<h3>Cột mốc</h3><form id=fm class=f><select name=item><option value="">Tất cả (toàn cục)</option>${opts()}</select><input name=label placeholder="Tên cột mốc, ví dụ: 1 triệu" required><input type=number min=1 name=th placeholder="Ngưỡng" required><button>Thêm cột mốc</button></form><div class=sc><table>${(ms||[]).map(m=>`<tr><td>${esc(m.label)}</td><td>${fmt(m.threshold)}</td><td>${esc(m.tracked_items?.title||'Toàn cục')}</td><td>${m.reached_at?'✓ '+new Date(m.reached_at).toLocaleDateString(numLocale()):'Chưa đạt'}</td><td><button class=d data-delete-ms="${m.id}">Xóa</button></td></tr>`).join('')}</table></div>`;
     $('#fm').onsubmit=async e=>{e.preventDefault();const f=e.target;if(!err((await sb.from('milestones').insert({tracked_item_id:f.item.value||null,label:f.label.value,threshold:+f.th.value})).error))adminPage('system','milestones')};
     P.onclick=async e=>{const b=e.target.closest('[data-delete-ms]');if(b&&await ask('Xóa cột mốc này?')&&!err((await sb.from('milestones').delete().eq('id',b.dataset.deleteMs)).error))adminPage('system','milestones')};
   }
 
   if(section==='system'&&sub==='sync'){
     const {data:lg,error}=await sb.from('sync_logs').select('*,tracked_items(title,platform)').order('id',{ascending:false}).limit(100);if(error)throw error;
-    P.innerHTML=`<div class=admin-page-heading><div><h3>Đồng bộ & nhật ký</h3><p class=mut>Theo dõi từng lượt chạy và từng nội dung.</p></div><button id=sy>↻ Đồng bộ ngay</button></div><p id=sr class=notice>Đồng bộ tự động dự kiến lúc 00:05; job bù chạy định kỳ. Trạng thái thực tế cần căn cứ nhật ký bên dưới.</p><div class=sc><table><tr><th>Thời gian</th><th>Loại</th><th>Nền tảng / nội dung</th><th>Trạng thái</th><th>Chi tiết</th></tr>${(lg||[]).map(l=>`<tr><td>${l.started_at?new Date(l.started_at).toLocaleString('vi-VN'):'—'}</td><td>${l.kind==='run'?'Tổng kết':'Từng mục'}</td><td>${esc(l.tracked_items?.platform||'')} ${esc(l.tracked_items?.title||'')}</td><td class="${l.status==='success'?'ok':l.status==='failed'?'err':''}">${esc(l.status)}</td><td class=mut>${esc(l.message||'')}</td></tr>`).join('')||'<tr><td colspan=5 class=mut>Chưa có nhật ký.</td></tr>'}</table></div>`;
+    P.innerHTML=`<div class=admin-page-heading><div><h3>Đồng bộ & nhật ký</h3><p class=mut>Theo dõi từng lượt chạy và từng nội dung.</p></div><button id=sy>↻ Đồng bộ ngay</button></div><p id=sr class=notice>Đồng bộ tự động dự kiến lúc 00:05; job bù chạy định kỳ. Trạng thái thực tế cần căn cứ nhật ký bên dưới.</p><div class=sc><table><tr><th>Thời gian</th><th>Loại</th><th>Nền tảng / nội dung</th><th>Trạng thái</th><th>Chi tiết</th></tr>${(lg||[]).map(l=>`<tr><td>${l.started_at?new Date(l.started_at).toLocaleString(numLocale()):'—'}</td><td>${l.kind==='run'?'Tổng kết':'Từng mục'}</td><td>${esc(l.tracked_items?.platform||'')} ${esc(l.tracked_items?.title||'')}</td><td class="${l.status==='success'?'ok':l.status==='failed'?'err':''}">${esc(l.status)}</td><td class=mut>${esc(l.message||'')}</td></tr>`).join('')||'<tr><td colspan=5 class=mut>Chưa có nhật ký.</td></tr>'}</table></div>`;
     $('#sy').onclick=async()=>{const b=$('#sy'),out=$('#sr');b.disabled=true;b.textContent='Đang đồng bộ…';out.textContent='Đang gọi daily-sync…';try{const r=await fetch(API+'/functions/v1/daily-sync',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({only_missing:false})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.message||j.error||`HTTP ${r.status}`);out.textContent=`Hoàn tất: ${j.ok||0} thành công, ${j.failed||0} lỗi, ${j.deferred||0} chờ lượt sau.`;setTimeout(()=>adminPage('system','sync'),1200)}catch(e){out.innerHTML=`<span class=err>Lỗi: ${esc(e.message)}</span>`}finally{b.disabled=false;b.textContent='↻ Đồng bộ ngay'}};
   }
 
@@ -238,13 +262,22 @@ async function adminPage(section='dashboard',sub=''){
   }
 }
 async function applySettings(){const {data}=await sb.from('site_settings').select('*').eq('key','site_title').maybeSingle();const old=/^SANGWON Streaming Archive$/i;if(data?.value&&!old.test(data.value.trim()))setSiteTitle(data.value)}
+let partyDone=false;
+function afterRender(){
+  runCounts(app);
+  const b=$('#msb');
+  if(b){const go=()=>celebrate(),k='sw-ms-'+b.dataset.key;b.onclick=go;
+    let seen=null;try{seen=localStorage.getItem(k)}catch{}
+    if(!seen){setTimeout(go,700);try{localStorage.setItem(k,'1')}catch{}}}
+  if(!partyDone&&/[?&]party=1/.test(location.search)){partyDone=true;setTimeout(celebrate,800)}   // thử nhanh: mở ?party=1
+}
 async function route(){
   const parts=location.hash.slice(2).split('/');
   const [a,b,c]=parts;
   $('#nav').innerHTML=[['',t('nav_home')],['soundcloud',t('nav_sc')],['youtube',t('nav_yt')]].map(([h,n])=>`<a href="#/${h}" class="${(a||'')===h?'on':''}">${n}</a>`).join('')+(a==='admin'?'':'');
-  try{if(!a)await overview();else if(a==='soundcloud'||a==='youtube')await list(a);else if(a==='item')await detail(b);else if(a==='admin')await adminPage(b||'dashboard',c||'');else app.innerHTML=`<p>${t('page_nf')}</p>`}
+  try{if(!a)await overview();else if(a==='soundcloud'||a==='youtube')await list(a);else if(a==='item')await detail(b);else if(a==='admin')await adminPage(b||'dashboard',c||'');else app.innerHTML=`<p>${t('page_nf')}</p>`;if(a!=='admin')afterRender()}
   catch(e){app.innerHTML=`<p class=err>${esc(t('load_err',e.message))}</p>`}
 }
-initUi();onUiChange(()=>{if(location.hash.slice(2).split('/')[0]!=='admin')route()});
+initUi();onUiChange(()=>route());
 $('#dno').textContent=t('dlg_no');$('#dyes').textContent=t('dlg_yes');
 addEventListener('hashchange',route);applySettings();route();

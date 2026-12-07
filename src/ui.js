@@ -1,4 +1,5 @@
 // ===== Sangwonn UI layer: ngôn ngữ (VI/EN), concept (thường/Giáng sinh), nhạc cute, hiệu ứng động =====
+import { trVi2En, setAdminTranslate } from './admin-i18n.js';
 const store = {
   get(k, d) { try { return localStorage.getItem(k) ?? d } catch { return d } },
   set(k, v) { try { localStorage.setItem(k, v) } catch {} }
@@ -10,6 +11,11 @@ const DICT = {
     site: 'stream for Sangwonn',
     spine: '★ nơi lưu giữ mọi lượt stream ♡ sangwon ★ nơi lưu giữ mọi lượt stream ♡ sangwon ★ nơi lưu giữ mọi lượt stream ♡ sangwon ★',
     nav_home: 'Tổng quan', nav_sc: 'SoundCloud', nav_yt: 'YouTube',
+    contact: 'Liên hệ',
+    congrats: 'Congrats!', replay: 'Ăn mừng lại 🎉',
+    ms_hit: (ti, lb) => ti ? `${ti} đã chạm cột mốc ${lb}!` : `Đã chạm cột mốc ${lb}!`,
+    hot_title: 'Hôm nay tăng mạnh nhất', hot_empty: 'Chưa có dữ liệu tăng trưởng gần đây.',
+    hot_note: d => `Tăng so với snapshot hợp lệ trước đó · ${d}`,
     foot: '♡ Cập nhật mỗi ngày lúc 00:05 giờ Việt Nam ♡',
     foot_xmas: '🎄 Giáng sinh an lành nhé, cùng stream cho Sangwonn ♡ 🎄',
     loading: 'Đang tải…', dlg_no: 'Huỷ', dlg_yes: 'Xác nhận',
@@ -44,6 +50,11 @@ const DICT = {
     site: 'stream for Sangwonn',
     spine: '★ this archive holds every stream ♡ sangwon ★ this archive holds every stream ♡ sangwon ★ this archive holds every stream ♡ sangwon ★',
     nav_home: 'Overview', nav_sc: 'SoundCloud', nav_yt: 'YouTube',
+    contact: 'Contact',
+    congrats: 'Congrats!', replay: 'Celebrate again 🎉',
+    ms_hit: (ti, lb) => ti ? `${ti} hit the ${lb} milestone!` : `Hit the ${lb} milestone!`,
+    hot_title: 'Hottest today', hot_empty: 'No recent growth data yet.',
+    hot_note: d => `Gain since the previous valid snapshot · ${d}`,
     foot: '♡ Updated daily at 00:05 Vietnam time ♡',
     foot_xmas: '🎄 Merry Christmas! Let’s keep streaming for Sangwonn ♡ 🎄',
     loading: 'Loading…', dlg_no: 'Cancel', dlg_yes: 'Confirm',
@@ -77,7 +88,11 @@ const DICT = {
 };
 
 let lang = store.get('sw-lang', (navigator.language || 'vi').toLowerCase().startsWith('vi') ? 'vi' : 'en');
+const QP = new URLSearchParams(location.search);
+if (QP.get('lang') && DICT[QP.get('lang')]) lang = QP.get('lang');   // ?lang=en  (không lưu lại)
 if (!DICT[lang]) lang = 'vi';
+export const isEmbed = QP.get('embed') === '1';
+if (isEmbed) document.documentElement.classList.add('embed');
 export const getLang = () => lang;
 export const numLocale = () => (lang === 'vi' ? 'vi-VN' : 'en-US');
 export function t(k, ...a) {
@@ -88,6 +103,7 @@ export function t(k, ...a) {
 /* ---------- Theme ---------- */
 const isDecember = () => new Date().getMonth() === 11;
 let theme = store.get('sw-theme', isDecember() ? 'xmas' : 'normal');
+if (QP.get('theme') && ['normal', 'xmas'].includes(QP.get('theme'))) theme = QP.get('theme'); // ?theme=xmas
 if (!['normal', 'xmas'].includes(theme)) theme = 'normal';
 export const getTheme = () => theme;
 
@@ -242,7 +258,7 @@ document.addEventListener('visibilitychange', () => {
 
 /* ---------- FX canvas: tuyết (Giáng sinh) / cánh hoa + sao lấp lánh (thường) ---------- */
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-let cv, cx, W = 0, H = 0, parts = [], bursts = [], raf = 0, last = 0;
+let cv, cx, W = 0, H = 0, parts = [], bursts = [], conf = [], raf = 0, last = 0;
 
 function resize() {
   if (!cv) return;
@@ -309,8 +325,36 @@ function frame(ts) {
     const px = b.x + b.vx * b.t, py = b.y + b.vy * b.t + 120 * b.t * b.t;
     if (b.s) drawStar(px, py, b.r, b.t * 5); else { cx.beginPath(); cx.arc(px, py, b.r, 0, 6.283); cx.fill(); }
   }
+  // confetti / pháo giấy ăn mừng cột mốc
+  for (let i = conf.length - 1; i >= 0; i--) {
+    const c = conf[i]; c.t += dt;
+    if (c.t < 0) continue;
+    c.vy += c.g * dt; c.vx *= (1 - c.drag * dt); c.vy *= (1 - c.drag * .4 * dt);
+    c.x += (c.vx + Math.sin(c.t * 3 + c.ph) * c.sway) * dt; c.y += c.vy * dt; c.rot += c.vr * dt;
+    if (c.y > H + 40 || c.t > c.life) { conf.splice(i, 1); continue; }
+    cx.globalAlpha = Math.min(1, (c.life - c.t) / .7);
+    cx.fillStyle = c.col; cx.save(); cx.translate(c.x, c.y); cx.rotate(c.rot);
+    if (c.shape === 0) { cx.scale(1, Math.abs(Math.cos(c.t * 6 + c.ph)) * .8 + .2); cx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h); }
+    else if (c.shape === 1) { cx.font = `${c.w * 2}px sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('♥', 0, 0); }
+    else if (c.shape === 2) drawStar(0, 0, c.w, 0);
+    else { cx.beginPath(); cx.arc(0, 0, c.w * .55, 0, 6.283); cx.fill(); }
+    cx.restore();
+  }
   cx.globalAlpha = 1;
 }
+export function celebrate() {
+  if (!cv || reduce.matches) return;
+  const xm = theme === 'xmas';
+  const cols = xm ? ['#e0534a', '#3f7d54', '#f4c64a', '#ffffff', '#6fa3c7'] : ['#f0c75a', '#f4a58a', '#e2735b', '#fff3b0', '#6f9a78', '#f7a8c4'];
+  const shapes = xm ? [0, 0, 2, 3, 3] : [0, 0, 1, 1, 2];
+  const add = o => { if (conf.length < 420) conf.push({ ph: rnd(0, 6.28), rot: rnd(0, 6.28), vr: rnd(-8, 8), col: cols[(Math.random() * cols.length) | 0], shape: shapes[(Math.random() * shapes.length) | 0], w: rnd(5, 10), h: rnd(4, 8), t: 0, ...o }); };
+  for (const dir of [1, -1]) for (let i = 0; i < 55; i++) { // 2 khẩu pháo ở 2 góc dưới
+    const ang = -Math.PI / 2 + dir * rnd(.12, .85), sp = rnd(420, 900);
+    add({ x: dir === 1 ? 46 : W - 10, y: H - 8, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, g: 520, drag: 1.1, sway: 20, life: rnd(3.4, 5) });
+  }
+  for (let i = 0; i < 90; i++) add({ x: rnd(0, W), y: -20, vx: rnd(-30, 30), vy: rnd(40, 160), g: 90, drag: .3, sway: 50, life: rnd(4, 6.5), t: -rnd(0, 1.4) }); // mưa từ trên
+}
+export function burstAt(x, y) { burst(x, y); }
 function burst(x, y) {
   if (reduce.matches) return;
   const xm = theme === 'xmas', cols = xm ? ['#fff', '#e0534a', '#4f8a5b', '#f4c64a'] : ['#f0c75a', '#f4a58a', '#fff3b0', '#e2735b'];
@@ -371,20 +415,40 @@ function showMusicHint() {
   setTimeout(() => h.classList.remove('show'), 6000);
 }
 
+/* ---------- Dịch trang Admin (và alert/confirm/prompt) khi ở tiếng Anh ---------- */
+const tr = x => (lang === 'en' ? trVi2En(x) : x);
+['alert', 'confirm', 'prompt'].forEach(k => { const o = window[k].bind(window); window[k] = (m, ...r) => o(tr(String(m ?? '')), ...r); });
+export const trText = tr;
+export function syncAdminTranslate() { setAdminTranslate(lang === 'en', document.getElementById('app')); }
+
 /* ---------- Public init ---------- */
 export function initUi() {
-  applyStatic(); buildSeasonDecor(); applyDecorImages(); initFx();
-  document.getElementById('btnTheme')?.addEventListener('click', () => {
-    theme = theme === 'xmas' ? 'normal' : 'xmas';
-    store.set('sw-theme', theme);
+  applyStatic(); syncAdminTranslate(); buildSeasonDecor(); applyDecorImages(); initFx();
+  const setTheme = x => {
+    if (!['normal', 'xmas'].includes(x) || x === theme) return;
+    theme = x; if (!isEmbed) store.set('sw-theme', theme);
     document.documentElement.classList.add('swap'); setTimeout(() => document.documentElement.classList.remove('swap'), 700);
     applyStatic(); buildSeasonDecor(); applyDecorImages(); seed(); music.restartTune();
     listeners.forEach(f => f());
+  };
+  const setLang = x => {
+    if (!DICT[x] || x === lang) return;
+    lang = x; if (!isEmbed) store.set('sw-lang', lang);
+    applyStatic(); syncAdminTranslate(); listeners.forEach(f => f());
+  };
+  document.getElementById('btnTheme')?.addEventListener('click', () => setTheme(theme === 'xmas' ? 'normal' : 'xmas'));
+  document.getElementById('btnLang')?.addEventListener('click', () => setLang(lang === 'vi' ? 'en' : 'vi'));
+  // Nhúng vào web lớn (iframe): host điều khiển bằng postMessage, và nhận chiều cao để tự co giãn iframe
+  addEventListener('message', e => {
+    const d = e.data; if (!d || d.type !== 'sangwon:set') return;
+    if (d.theme) setTheme(d.theme);
+    if (d.lang) setLang(d.lang);
+    if ('music' in d) d.music ? music.start() : music.stop();
   });
-  document.getElementById('btnLang')?.addEventListener('click', () => {
-    lang = lang === 'vi' ? 'en' : 'vi'; store.set('sw-lang', lang);
-    applyStatic(); listeners.forEach(f => f());
-  });
+  if (isEmbed && window.parent !== window) {
+    const post = () => parent.postMessage({ type: 'sangwon:height', height: document.documentElement.scrollHeight }, '*');
+    new ResizeObserver(post).observe(document.body); post();
+  }
   document.getElementById('btnMusic')?.addEventListener('click', () => { music.toggle(); document.getElementById('musicHint')?.classList.remove('show'); });
   // Trình duyệt chặn tự phát nhạc: nếu lần trước người dùng bật, phát lại ngay khi chạm lần đầu
   if (music.on) {

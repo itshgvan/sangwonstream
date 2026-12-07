@@ -43,3 +43,18 @@ Bỏ `01.png`–`05.png` vào `public/decor/` (PNG nền trong suốt là đẹp
 - Tên web mặc định là "stream for Sangwonn"; nếu Admin → Cài đặt có đặt tên khác thì tên đó được ưu tiên
   (riêng giá trị cũ "SANGWON Streaming Archive" bị bỏ qua).
 - Trang Admin vẫn giữ tiếng Việt như cũ.
+- Admin song ngữ: `src/admin-i18n.js` là từ điển Việt→Anh; khi bấm EN, trang admin (kể cả alert/confirm) tự dịch. Thêm tính năng admin mới có chữ Việt thì thêm cặp cụm từ vào `PAIRS`.
+- Chân trang có liên hệ X: @chocopinkwonie (sửa trong `index.html`).
+
+## v3.2 — streaming là một mục của web lớn
+- **Nhúng bằng iframe** (khuyên dùng, cô lập CSS/route với web lớn): `<iframe src="https://<site-streaming>.netlify.app/?embed=1&theme=xmas&lang=vi">`
+  - `?embed=1` ẩn phần "vỏ" (dải chữ dọc, 3 nút góc, đèn, emoji, chân trang) để web lớn tự đặt.
+  - `?theme=normal|xmas`, `?lang=vi|en` đặt sẵn concept/ngôn ngữ (không ghi đè lựa chọn đã lưu của người dùng).
+  - Host điều khiển lúc chạy: `iframe.contentWindow.postMessage({type:'sangwon:set', theme:'xmas', lang:'en', music:true}, '*')`.
+  - iframe tự báo chiều cao: lắng nghe `message` có `type:'sangwon:height'` rồi gán `iframe.style.height = e.data.height + 'px'`.
+  - **Phải sửa `netlify.toml`**: hiện có `X-Frame-Options = "DENY"` nên chặn mọi iframe. Đổi thành
+    `Content-Security-Policy = "frame-ancestors 'self' https://<web-lớn-của-bạn>"` (và xoá dòng X-Frame-Options).
+- Cách khác: gắn vào đường dẫn con của web lớn (Netlify rewrite/proxy `/streaming/*`). Khi đó route `#/…` có thể đụng router của web lớn → iframe an toàn hơn.
+- Thử nhanh hiệu ứng ăn mừng: mở `https://<site>/?party=1`.
+- Số chạy, nháy sáng cột mốc: `src/counters.js`. Bảng "Hôm nay tăng mạnh nhất" và banner Congrats: trong `overview()`/`detail()` của `src/main.js`.
+- Quyền admin cho sangwonglobals@gmail.com: `supabase/migrations/005_add_admin_sangwonglobals.sql` (tạo user trong Dashboard trước, rồi chạy file).
