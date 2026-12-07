@@ -9,21 +9,21 @@ const store = {
 const DICT = {
   vi: {
     site: 'stream for Sangwonn',
-    spine: '★ nơi lưu giữ mọi lượt stream ♡ sangwon ★ nơi lưu giữ mọi lượt stream ♡ sangwon ★ nơi lưu giữ mọi lượt stream ♡ sangwon ★',
+    spine: '/ nơi lưu giữ mọi lượt stream / sangwon / nơi lưu giữ mọi lượt stream / sangwon / nơi lưu giữ mọi lượt stream / sangwon /',
     nav_home: 'Tổng quan', nav_sc: 'SoundCloud', nav_yt: 'YouTube',
     contact: 'Liên hệ',
-    congrats: 'Congrats!', replay: 'Ăn mừng lại 🎉',
+    congrats: 'Congrats!', replay: 'Ăn mừng lại',
     ms_hit: (ti, lb) => ti ? `${ti} đã chạm cột mốc ${lb}!` : `Đã chạm cột mốc ${lb}!`,
     hot_title: 'Hôm nay tăng mạnh nhất', hot_empty: 'Chưa có dữ liệu tăng trưởng gần đây.',
     hot_note: d => `Tăng so với snapshot hợp lệ trước đó · ${d}`,
-    foot: '♡ Cập nhật mỗi ngày lúc 00:05 giờ Việt Nam ♡',
-    foot_xmas: '🎄 Giáng sinh an lành nhé, cùng stream cho Sangwonn ♡ 🎄',
+    foot: 'Cập nhật mỗi ngày lúc 00:05 giờ Việt Nam',
+    foot_xmas: 'Giáng sinh an lành, cùng stream cho Sangwonn',
     loading: 'Đang tải…', dlg_no: 'Huỷ', dlg_yes: 'Xác nhận',
     views: 'lượt xem', plays: 'lượt phát',
     no_data: 'Chưa có dữ liệu',
     chart_empty: 'Chưa đủ dữ liệu để vẽ biểu đồ.',
     days_change: n => `thay đổi ${n} ngày`,
-    overview: 'Tổng quan', stale: '⚠ Dữ liệu chưa được cập nhật trong hơn 30 giờ qua.',
+    overview: 'Tổng quan', stale: 'Dữ liệu chưa được cập nhật trong hơn 30 giờ qua.',
     latest_yt: 'Hôm gần nhất · YouTube', latest_sc: 'Hôm gần nhất · SoundCloud',
     daily_table: 'Bảng tăng trưởng theo ngày',
     th_platform: 'Nền tảng', th_date: 'Ngày gần nhất', th_gain: 'Mức tăng', th_hist: 'Lịch sử',
@@ -37,32 +37,32 @@ const DICT = {
     open_on: p => `Mở trên ${p} ↗`,
     current: u => `Hiện tại (${u})`,
     gain_prev: 'Tăng so với snapshot hợp lệ trước', last_valid: 'Snapshot hợp lệ gần nhất',
-    suspicious: '⚠ Bộ đếm giảm bất thường ở lần ghi gần nhất — chờ admin kiểm tra.',
+    suspicious: 'Bộ đếm giảm bất thường ở lần ghi gần nhất — chờ admin kiểm tra.',
     next_ms: 'Cột mốc tiếp theo', remaining: 'còn', no_next_ms: 'Chưa đặt cột mốc tiếp theo.',
     history: 'Lịch sử tích luỹ', export_csv: '⬇ Xuất CSV lịch sử',
     page_nf: 'Không tìm thấy trang.',
     load_err: m => `Lỗi tải dữ liệu: ${m}. Kiểm tra biến môi trường SUPABASE_URL / SUPABASE_ANON_KEY trên Netlify và các migration.`,
     btn_theme_to_xmas: 'Chuyển sang concept Giáng sinh', btn_theme_to_normal: 'Chuyển sang concept thường',
     btn_lang: 'Đổi ngôn ngữ', btn_music_on: 'Bật nhạc', btn_music_off: 'Tắt nhạc',
-    tip_music: 'bật nhạc nè ♪'
+    tip_music: 'bật nhạc'
   },
   en: {
     site: 'stream for Sangwonn',
-    spine: '★ this archive holds every stream ♡ sangwon ★ this archive holds every stream ♡ sangwon ★ this archive holds every stream ♡ sangwon ★',
+    spine: '/ this archive holds every stream / sangwon / this archive holds every stream / sangwon / this archive holds every stream / sangwon /',
     nav_home: 'Overview', nav_sc: 'SoundCloud', nav_yt: 'YouTube',
     contact: 'Contact',
-    congrats: 'Congrats!', replay: 'Celebrate again 🎉',
+    congrats: 'Congrats!', replay: 'Celebrate again',
     ms_hit: (ti, lb) => ti ? `${ti} hit the ${lb} milestone!` : `Hit the ${lb} milestone!`,
     hot_title: 'Hottest today', hot_empty: 'No recent growth data yet.',
     hot_note: d => `Gain since the previous valid snapshot · ${d}`,
-    foot: '♡ Updated daily at 00:05 Vietnam time ♡',
-    foot_xmas: '🎄 Merry Christmas! Let’s keep streaming for Sangwonn ♡ 🎄',
+    foot: 'Updated daily at 00:05 Vietnam time',
+    foot_xmas: 'Merry Christmas — let’s keep streaming for Sangwonn',
     loading: 'Loading…', dlg_no: 'Cancel', dlg_yes: 'Confirm',
     views: 'views', plays: 'plays',
     no_data: 'No data yet',
     chart_empty: 'Not enough data to draw a chart yet.',
     days_change: n => `${n}-day change`,
-    overview: 'Overview', stale: '⚠ Data hasn’t been updated in over 30 hours.',
+    overview: 'Overview', stale: 'Data hasn’t been updated in over 30 hours.',
     latest_yt: 'Latest day · YouTube', latest_sc: 'Latest day · SoundCloud',
     daily_table: 'Daily growth table',
     th_platform: 'Platform', th_date: 'Latest date', th_gain: 'Gain', th_hist: 'History',
@@ -76,14 +76,14 @@ const DICT = {
     open_on: p => `Open on ${p} ↗`,
     current: u => `Current (${u})`,
     gain_prev: 'Gain since previous valid snapshot', last_valid: 'Latest valid snapshot',
-    suspicious: '⚠ The counter dropped unexpectedly at the last record — waiting for an admin to check.',
+    suspicious: 'The counter dropped unexpectedly at the last record — waiting for an admin to check.',
     next_ms: 'Next milestone', remaining: 'to go', no_next_ms: 'No next milestone set.',
     history: 'Cumulative history', export_csv: '⬇ Export history CSV',
     page_nf: 'Page not found.',
     load_err: m => `Failed to load data: ${m}. Check the SUPABASE_URL / SUPABASE_ANON_KEY env vars on Netlify and the migrations.`,
     btn_theme_to_xmas: 'Switch to Christmas theme', btn_theme_to_normal: 'Switch to classic theme',
     btn_lang: 'Switch language', btn_music_on: 'Music on', btn_music_off: 'Music off',
-    tip_music: 'tap for music ♪'
+    tip_music: 'tap for music'
   }
 };
 
@@ -147,7 +147,7 @@ function applyStatic() {
   if (foot) foot.textContent = theme === 'xmas' ? t('foot_xmas') : t('foot');
   const bt = document.getElementById('btnTheme'), bl = document.getElementById('btnLang'), bm = document.getElementById('btnMusic');
   if (bt) {
-    bt.querySelector('.ic').textContent = theme === 'xmas' ? '🌼' : '🎄';
+    bt.querySelector('.ic').textContent = '◐';
     const lbl = theme === 'xmas' ? t('btn_theme_to_normal') : t('btn_theme_to_xmas');
     bt.title = lbl; bt.setAttribute('aria-label', lbl);
   }
@@ -159,10 +159,10 @@ function applyStatic() {
     bm.classList.toggle('on', music.on);
     const lbl = music.on ? t('btn_music_off') : t('btn_music_on');
     bm.title = lbl; bm.setAttribute('aria-label', lbl); bm.setAttribute('aria-pressed', music.on);
-    bm.querySelector('.ic').textContent = music.on ? '🎵' : '🔇';
+    bm.querySelector('.ic').textContent = music.on ? 'Ⅱ' : '▶';
   }
   const m = document.querySelector('meta[name=theme-color]');
-  if (m) m.content = theme === 'xmas' ? '#65121D' : '#A60016';
+  if (m) m.content = theme === 'xmas' ? '#14090c' : '#090909';
 }
 
 /* ---------- Music: nhạc hộp (music box) cute, tự tổng hợp bằng WebAudio, không cần file mp3 ---------- */
@@ -282,11 +282,11 @@ function mk(init) {
   const x = theme === 'xmas';
   return {
     x: rnd(0, W), y: init ? rnd(-H, H) : rnd(-40, -10),
-    r: x ? rnd(1.8, 5.2) : rnd(5, 11),
-    vy: x ? rnd(22, 60) : rnd(14, 34), vx: rnd(-12, 12),
+    r: x ? rnd(1, 2.8) : rnd(.8, 2.4),
+    vy: x ? rnd(14, 34) : rnd(6, 18), vx: rnd(-8, 8),
     ph: rnd(0, 6.28), sw: rnd(.6, 1.6), rot: rnd(0, 6.28), vr: rnd(-1.2, 1.2),
-    kind: x ? 0 : (Math.random() < .4 ? 1 : 0), // 0 = tuyết/cánh hoa, 1 = sao nhỏ
-    a: rnd(.55, .95)
+    kind: 0, // hạt bụi sáng (như bụi trong ánh đèn chiếu phim)
+    a: rnd(.18, .5)
   };
 }
 function drawStar(x, y, r, rot) {
@@ -307,19 +307,11 @@ function frame(ts) {
     p.y += p.vy * dt; p.x += (p.vx + Math.sin(p.ph) * 18) * dt;
     if (p.y > H + 20) Object.assign(p, mk(false));
     if (p.x < -20) p.x = W + 10; else if (p.x > W + 20) p.x = -10;
-    cx.globalAlpha = p.a;
-    if (xm) {
-      cx.fillStyle = '#fff';
-      cx.shadowColor = 'rgba(120,160,200,.55)'; cx.shadowBlur = 4;
-      cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 6.283); cx.fill();
-      cx.shadowBlur = 0;
-    } else if (p.kind) {
-      cx.fillStyle = '#D71920'; drawStar(p.x, p.y, p.r * .8, p.rot);
-    } else { // cánh hoa đào / hồng nhạt xoay nhẹ
-      cx.save(); cx.translate(p.x, p.y); cx.rotate(p.rot); cx.scale(1, .62);
-      cx.fillStyle = p.r > 8 ? '#A60016' : '#111'; cx.beginPath(); cx.arc(0, 0, p.r, 0, 6.283); cx.fill();
-      cx.restore();
-    }
+    cx.globalAlpha = p.a * (.6 + .4 * Math.sin(p.ph * 2));
+    cx.fillStyle = xm ? '#f0dfd5' : '#e3c5b2';
+    cx.shadowColor = xm ? 'rgba(213,91,111,.55)' : 'rgba(201,166,143,.6)'; cx.shadowBlur = 6;
+    cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 6.283); cx.fill();
+    cx.shadowBlur = 0;
   }
   // click burst
   for (let i = bursts.length - 1; i >= 0; i--) {
@@ -350,8 +342,8 @@ function frame(ts) {
 export function celebrate() {
   if (!cv || reduce.matches) return;
   const xm = theme === 'xmas';
-  const cols = xm ? ['#D71920', '#A60016', '#ffffff', '#111111', '#65121D'] : ['#D71920', '#A60016', '#111111', '#ffffff', '#65121D', '#E8E6E3'];
-  const shapes = xm ? [0, 0, 2, 3, 3] : [0, 0, 1, 1, 2];
+  const cols = xm ? ['#d9c7bc', '#be8978', '#d55b6f', '#701e30', '#f0dfd5'] : ['#d9c7bc', '#be8978', '#d55b6f', '#701e30', '#f0dfd5', '#965b4f'];
+  const shapes = [0, 0, 3, 3];
   const add = o => { if (conf.length < 420) conf.push({ ph: rnd(0, 6.28), rot: rnd(0, 6.28), vr: rnd(-8, 8), col: cols[(Math.random() * cols.length) | 0], shape: shapes[(Math.random() * shapes.length) | 0], w: rnd(5, 10), h: rnd(4, 8), t: 0, ...o }); };
   for (const dir of [1, -1]) for (let i = 0; i < 55; i++) { // 2 khẩu pháo ở 2 góc dưới
     const ang = -Math.PI / 2 + dir * rnd(.12, .85), sp = rnd(420, 900);
@@ -362,10 +354,10 @@ export function celebrate() {
 export function burstAt(x, y) { burst(x, y); }
 function burst(x, y) {
   if (reduce.matches) return;
-  const xm = theme === 'xmas', cols = xm ? ['#fff', '#D71920', '#A60016', '#111111'] : ['#D71920', '#A60016', '#111111', '#ffffff'];
+  const xm = theme === 'xmas', cols = xm ? ['#f0dfd5', '#be8978', '#d55b6f', '#d9c7bc'] : ['#d9c7bc', '#be8978', '#d55b6f', '#f0dfd5'];
   for (let i = 0; i < 12; i++) {
     const a = rnd(0, 6.283), v = rnd(40, 130);
-    bursts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, t: 0, r: rnd(2.5, 5.5), c: cols[i % cols.length], s: i % 2 === 0 });
+    bursts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, t: 0, r: rnd(2.5, 5.5), c: cols[i % cols.length], s: false });
   }
 }
 function initFx() {
@@ -384,9 +376,7 @@ function buildSeasonDecor() {
   if (!box) return;
   box.innerHTML = '';
   const xm = theme === 'xmas';
-  const items = xm
-    ? [['🎄', 'a1'], ['⭐', 'a2'], ['🎁', 'a3'], ['🔔', 'a4'], ['🧦', 'a5'], ['☃️', 'a6']]
-    : [['★', 'a1'], ['✦', 'a2'], ['♥', 'a3'], ['✶', 'a4'], ['★', 'a5'], ['✦', 'a6']];
+  const items = []; // bỏ icon trang trí trôi nổi
   items.forEach(([e, c]) => { const s = document.createElement('span'); s.className = 'sd ' + c; s.textContent = e; s.setAttribute('aria-hidden', 'true'); box.appendChild(s); });
   // dây đèn Giáng sinh
   const lights = document.getElementById('lights');

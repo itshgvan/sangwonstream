@@ -14,7 +14,7 @@ function dl(name,text){const a=document.createElement('a');a.href=URL.createObje
 const delta=r=>r.delta==null?'—':(r.delta>=0?'+':'')+fmt(r.delta)+(r.is_multi_day?` (${t('days_change',r.days_gap)})`:'');
 
 const cnt=(n,o={})=>n==null?'—':`<span class="cnt" data-n="${n}"${o.sign?' data-sign=1':''}${o.ms?.length?` data-ms="${o.ms.join(',')}"`:''}>${o.sign&&n>=0?'+':''}${fmt(n)}</span>`;
-const banner=(key,text)=>`<div class="ms-banner" id="msb" data-key="${esc(key)}" role="status"><span class="ms-emoji" aria-hidden="true">🎉</span><div class="ms-txt"><b>${t('congrats')}</b><br>${esc(text)}</div><button class="s" type="button">${t('replay')}</button></div>`;
+const banner=(key,text)=>`<div class="ms-banner" id="msb" data-key="${esc(key)}" role="status"><div class="ms-txt"><b>${t('congrats')}</b><br>${esc(text)}</div><button class="s" type="button">${t('replay')}</button></div>`;
 function chart(series){ // series:[{name,pts:[[YYYY-MM-DD,value]]}]
   const pts=series.flatMap(s=>s.pts);if(pts.length<2)return `<p class=mut>${t('chart_empty')}</p>`;
   const W=640,H=230,L=58,tm=d=>Date.parse(d),ts=pts.map(p=>tm(p[0])),t0=Math.min(...ts),t1=Math.max(...ts);
@@ -44,7 +44,7 @@ async function overview(){
   const hotTop=p=>{const d=lastDate(p);return {d,list:rows.filter(r=>r.snapshot_date===d&&byId[r.tracked_item_id]?.platform===p&&r.delta>0).sort((a,b)=>b.delta-a.delta).slice(0,3)}};
   const hotHtml=p=>{const {d,list}=hotTop(p);if(!list.length)return `<p class=mut>${t('hot_empty')}</p>`;const max=list[0].delta;
     return `<p class=mut style="margin:0 0 10px">${t('hot_note',d)}</p>`+list.map((r,i)=>{const it=byId[r.tracked_item_id];
-      return `<a class="item hot-row r${i+1}" href="#/item/${it.id}"><span class=medal aria-hidden=true>${['🥇','🥈','🥉'][i]}</span>${it.artwork_url?`<img src="${esc(it.artwork_url)}" alt="" loading=lazy>`:'<span class=ph></span>'}<div><b>${esc(it.title)}</b><br><span class=mut>${esc(it.artist||'')}</span><div class=bar><i style="--w:${Math.max(6,r.delta/max*100).toFixed(1)}%"></i></div></div><div style="flex:none;text-align:right"><b>${cnt(r.delta,{sign:true})}</b> <span class=mut>${unit(it.platform)}</span></div></a>`}).join('')};
+      return `<a class="item hot-row r${i+1}" href="#/item/${it.id}"><span class=medal aria-hidden=true>${['01','02','03'][i]}</span>${it.artwork_url?`<img src="${esc(it.artwork_url)}" alt="" loading=lazy>`:'<span class=ph></span>'}<div><b>${esc(it.title)}</b><br><span class=mut>${esc(it.artist||'')}</span><div class=bar><i style="--w:${Math.max(6,r.delta/max*100).toFixed(1)}%"></i></div></div><div style="flex:none;text-align:right"><b>${cnt(r.delta,{sign:true})}</b> <span class=mut>${unit(it.platform)}</span></div></a>`}).join('')};
   const hotDef=hotTop('youtube').list.length?'youtube':'soundcloud';
   const hotBlock=`<h3>${t('hot_title')}</h3><div class=hot-tabs>${['youtube','soundcloud'].map(p=>`<button type=button class="hot-tab${p===hotDef?'':' s'}" data-p=${p}>${p==='youtube'?'YouTube':'SoundCloud'}</button>`).join('')}</div><div id=hot>${hotHtml(hotDef)}</div>`;
   const newest=(ms||[]).find(m=>m.reached_at&&Date.now()-Date.parse(m.reached_at)<=3*864e5);
@@ -56,7 +56,7 @@ async function overview(){
   ${hotBlock}
   <h3>${t('daily_table')}</h3><div class=sc><table><thead><tr><th>${t('th_platform')}</th><th>${t('th_date')}</th><th>${t('th_gain')}</th><th>${t('th_hist')}</th></tr></thead><tbody>${tableRows}</tbody></table></div>
   <h3>${t('daily_chart')}</h3><div class=card><b>${t('yt_gain')}</b>${chart([series('views')])}</div><br><div class=card><b>${t('sc_gain')}</b>${chart([series('plays')])}</div>
-  <h3>${t('latest_ms')}</h3>${(ms||[]).map(m=>`<p>🏆 <b>${esc(m.label)}</b> ${m.tracked_items?'— '+esc(m.tracked_items.title):''} <span class=mut>${new Date(m.reached_at).toLocaleDateString(numLocale())}</span></p>`).join('')||`<p class=mut>${t('no_ms')}</p>`}`;
+  <h3>${t('latest_ms')}</h3>${(ms||[]).map(m=>`<p><b>${esc(m.label)}</b> ${m.tracked_items?'— '+esc(m.tracked_items.title):''} <span class=mut>${new Date(m.reached_at).toLocaleDateString(numLocale())}</span></p>`).join('')||`<p class=mut>${t('no_ms')}</p>`}`;
   document.querySelectorAll('.hot-tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.hot-tab').forEach(x=>x.classList.toggle('s',x!==b));$('#hot').innerHTML=hotHtml(b.dataset.p);runCounts($('#hot'))});
 }
 async function list(p){
@@ -89,7 +89,7 @@ async function detail(id){
   const fresh=thr.map(m=>{const r=okRows.find(x=>x.metric_value>=m.threshold);return r&&okRows.some(x=>x.snapshot_date<r.snapshot_date&&x.metric_value<m.threshold)?{m,d:r.snapshot_date}:null})
     .filter(c=>c&&Date.now()-Date.parse(c.d)<=7*864e5).sort((a,b)=>b.m.threshold-a.m.threshold)[0];
   const msb=fresh?banner(`det-${id}-${fresh.m.threshold}`,t('ms_hit',it.title,fresh.m.label)):'';
-  const chips=thr.length?`<div class=chips>${thr.map(m=>`<span class="chip${m.threshold<=cur?' on':''}">${m.threshold<=cur?'🏅':'🔒'} ${esc(m.label)}</span>`).join('')}</div>`:'';
+  const chips=thr.length?`<div class=chips>${thr.map(m=>`<span class="chip${m.threshold<=cur?' on':''}">${m.threshold<=cur?'●':'○'} ${esc(m.label)}</span>`).join('')}</div>`:'';
   app.innerHTML=`<p><a href="#/${it.platform}">← ${it.platform==='youtube'?'YouTube':'SoundCloud'}</a></p>
   <div class=item style="align-items:flex-start">${it.artwork_url?`<img src="${esc(it.artwork_url)}" alt="" style="width:120px;height:120px">`:'<span class=ph style="width:120px;height:120px"></span>'}<div><h2 style="margin:0">${esc(it.title)}</h2><span class=mut>${esc(it.artist||'')}</span><br><a href="${esc(it.external_url)}" target=_blank rel="noopener noreferrer">${t('open_on',it.platform==='youtube'?'YouTube':'SoundCloud')}</a></div></div>
   ${msb}
@@ -131,7 +131,7 @@ async function adminPage(section='dashboard',sub=''){
     <div class="admin-side-title">QUẢN TRỊ</div>
     ${navLink('dashboard','◫ Tổng quan',section==='dashboard')}
     <div class="admin-group">NỀN TẢNG</div>
-    ${navLink('soundcloud','☁ SoundCloud',section==='soundcloud')}
+    ${navLink('soundcloud','SoundCloud',section==='soundcloud')}
     ${navLink('youtube','▶ YouTube · Nhóm nội dung',section==='youtube')}
     ${navLink('youtube-categories','▦ Quản lý nhóm / Era',section==='youtube-categories')}
     <div class="admin-group">HỆ THỐNG</div>
