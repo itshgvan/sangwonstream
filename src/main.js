@@ -155,12 +155,32 @@ async function adminPage(section='dashboard',sub=''){
     $('#sync-now').onclick=async()=>{const b=$('#sync-now'),out=$('#sync-result');b.disabled=true;b.textContent='Đang đồng bộ…';out.textContent='Đang gọi Edge Function daily-sync…';try{const r=await fetch(API+'/functions/v1/daily-sync',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({only_missing:false})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.message||j.error||`HTTP ${r.status}`);out.innerHTML=`<b>Hoàn tất:</b> ${fmt(j.ok||0)} thành công · ${fmt(j.failed||0)} lỗi · ${fmt(j.deferred||0)} chờ lượt sau.`;setTimeout(()=>adminPage('dashboard'),1000)}catch(e){out.innerHTML=`<span class=err>Đồng bộ thất bại: ${esc(e.message)}. Kiểm tra quyền admin, Edge Function và secrets.</span>`}finally{b.disabled=false;b.textContent='↻ Đồng bộ ngay'}};
   }
 
-  if(section==='youtube'&&sub==='eras'){
+    if(section==='youtube'&&sub==='eras'){
     P.innerHTML=`<h3>Quản lý Era</h3><p class=mut>Quản lý các nhóm Era dùng để phân loại video Fancam.</p><div class=card><form id=era-form class=f><input name=name placeholder="Tên Era mới" required><button>Tạo Era</button></form>${er.map(e=>`<p><b>${esc(e.name)}</b> <span class=mut>(${allIts.filter(i=>i.era_id===e.id).length} video)</span> <button class=s data-rename="${e.id}">Đổi tên</button> ${allIts.some(i=>i.era_id===e.id)?'':`<button class=d data-delete-era="${e.id}">Xóa</button>`}</p>`).join('')||'<p class=mut>Chưa có Era.</p>'}</div>`;
-    $('#era-form').onsubmit=async e=>{e.preventDefault();const name=e.target.name.value.trim();if(!err((await sb.from('eras').insert({name,sort_order:Math.max(0,...er.map(x=>x.sort_order))+1})).error))adminPage('youtube','eras')};
-    P.onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.rename){const old=er.find(x=>x.id===b.dataset.rename),name=prompt('Tên Era mới:',old.name);if(name?.trim()&&!err((await sb.from('eras').update({name:name.trim()}).eq('id',old.id)).error))adminPage('youtube','eras')}if(b.dataset.deleteEra&&await ask('Xóa Era đang trống?'))if(!err((await sb.from('eras').delete().eq('id',b.dataset.deleteEra)).error))adminPage('youtube','eras')};
-  }
 
+    $('#era-form').onsubmit=async e=>{
+      e.preventDefault();
+      const name=e.target.name.value.trim();
+      if(!err((await sb.from('eras').insert({
+        name,
+        sort_order:Math.max(0,...er.map(x=>x.sort_order))+1
+      })).error))adminPage('youtube','eras')
+    };
+
+    P.onclick=async e=>{
+      const b=e.target.closest('button');
+      if(!b)return;
+      if(b.dataset.rename){
+        const old=er.find(x=>x.id===b.dataset.rename);
+        const name=prompt('Tên Era mới:',old.name);
+        if(name?.trim()&&!err((await sb.from('eras').update({name:name.trim()}).eq('id',old.id)).error))adminPage('youtube','eras')
+      }
+      if(b.dataset.deleteEra&&await ask('Xóa Era đang trống?'))
+        if(!err((await sb.from('eras').delete().eq('id',b.dataset.deleteEra)).error))adminPage('youtube','eras')
+    };
+
+    return; // THÊM DÒNG NÀY
+  }
 
   if(section==='soundcloud'||section==='youtube'){
     const p=section==='soundcloud'?'soundcloud':'youtube';
