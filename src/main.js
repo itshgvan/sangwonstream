@@ -14,9 +14,9 @@ const delta=r=>r.delta==null?'—':(r.delta>=0?'+':'')+fmt(r.delta)+(r.is_multi_
 
 function chart(series){ // series:[{name,pts:[[YYYY-MM-DD,value]]}]
   const pts=series.flatMap(s=>s.pts);if(pts.length<2)return `<p class=mut>${t('chart_empty')}</p>`;
-  const W=640,H=230,L=58,t=d=>Date.parse(d),ts=pts.map(p=>t(p[0])),t0=Math.min(...ts),t1=Math.max(...ts);
+  const W=640,H=230,L=58,tm=d=>Date.parse(d),ts=pts.map(p=>tm(p[0])),t0=Math.min(...ts),t1=Math.max(...ts);
   const vs=pts.map(p=>p[1]);let lo=Math.min(...vs),hi=Math.max(...vs);if(lo===hi){lo-=1;hi+=1}
-  const x=d=>L+(t1===t0?0:(t(d)-t0)/(t1-t0))*(W-L-12),y=v=>H-28-(v-lo)/(hi-lo)*(H-48);
+  const x=d=>L+(t1===t0?0:(tm(d)-t0)/(t1-t0))*(W-L-12),y=v=>H-28-(v-lo)/(hi-lo)*(H-48);
   const lines=series.map((s,i)=>`<polyline fill="none" stroke="${COL[i%3]}" stroke-width="2" points="${s.pts.map(p=>x(p[0])+','+y(p[1])).join(' ')}"/>`+(s.pts.length<=45?s.pts.map(p=>`<circle cx="${x(p[0])}" cy="${y(p[1])}" r="3" fill="${COL[i%3]}"><title>${p[0]}: ${fmt(p[1])}</title></circle>`).join(''):'')).join('');
   const ds=[...pts.map(p=>p[0])].sort();
   return `<div class=sc><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:420px"><line x1="${L}" x2="${W-8}" y1="${y(hi)}" y2="${y(hi)}" stroke="var(--ln)"/><line x1="${L}" x2="${W-8}" y1="${y(lo)}" y2="${y(lo)}" stroke="var(--ln)"/>
