@@ -188,34 +188,6 @@ dialog::backdrop{background:rgba(90,70,66,.45)}
   --t1:#5a4642; --t2:#e2735b; --t3:#c98a1b; --t4:#6f9a78;           /* màu từng chữ trong tiêu đề */
   --shadow-c:#ecd27a; --title-sh:#f0d36a; --ctl-bg:#fffdf3;
 }
-html[data-theme="xmas"]{
-  --butter:#b8483f; --cream:#fff8f1; --paper:#fffaf5; --gingham:rgba(201,82,74,.16);
-  --cocoa:#4a3a38; --honey:#3f7d54; --peach:#f2b9b0; --rose:#c9524a; --ln:#e8c4bd; --mut:#85706b;
-  --ac:#b8483f; --ok:#3f7d54;
-  --t1:#c9524a; --t2:#3f7d54; --t3:#d9a83a; --t4:#b8483f;
-  --shadow-c:#f0c3bb; --title-sh:#f6cfc8;
-  --ctl-bg:#fff8f1;
-}
-html[data-theme="xmas"] body{background-color:#fff1ea}
-html[data-theme="xmas"] .spine{color:#fff8f1;border-right:2px dashed rgba(255,255,255,.55)}
-
-html[data-theme="xmas"] .logo{box-shadow:0 0 0 6px #fde6df,0 0 0 8px rgba(185,72,63,.28),0 10px 0 rgba(185,72,63,.2)}
-html[data-theme="xmas"] .logo .star{color:#d9a83a}
-html[data-theme="xmas"] .card,html[data-theme="xmas"] .item{box-shadow:5px 5px 0 var(--shadow-c)}
-html[data-theme="xmas"] .item{background-image:radial-gradient(circle at 0 50%,#fde8e1 6px,transparent 7px),radial-gradient(circle at 100% 50%,#fde8e1 6px,transparent 7px);box-shadow:3px 3px 0 var(--shadow-c)}
-html[data-theme="xmas"] .item:hover{box-shadow:5px 5px 0 var(--shadow-c)}
-html[data-theme="xmas"] .grid .card::before{background:repeating-linear-gradient(135deg,rgba(201,82,74,.85) 0 8px,rgba(255,250,245,.95) 8px 16px)}
-html[data-theme="xmas"] .grid .card:nth-child(3n)::before{background:repeating-linear-gradient(135deg,rgba(63,125,84,.85) 0 8px,rgba(255,250,245,.95) 8px 16px)}
-html[data-theme="xmas"] h2{background:linear-gradient(transparent 52%,#f6c7bf 52%,#f6c7bf 92%,transparent 92%)}
-html[data-theme="xmas"] h3::before{content:"❄ ";color:#6fa3c7}
-html[data-theme="xmas"] th{background:#fbe0da}
-html[data-theme="xmas"] code{background:#fbe0da}
-html[data-theme="xmas"] .bar i{background:radial-gradient(circle at 50% 50%,#fff 0 3px,transparent 3.5px) 0 0/14px 100%,repeating-linear-gradient(135deg,#d3584d 0 10px,#e97f74 10px 20px)}
-html[data-theme="xmas"] .notice{background:#fff0ec;border-color:#e8c4bd}
-html[data-theme="xmas"] dialog{background:var(--cream)}
-html[data-theme="xmas"] nav a.on{background:var(--rose);border-color:var(--cocoa);color:#fff}
-html[data-theme="xmas"] .yt-category-body,html[data-theme="xmas"] .yt-category{border-color:var(--ln)}
-
 /* chuyển concept mượt */
 html.swap body,html.swap .card,html.swap .item,html.swap .logo,html.swap nav a,html.swap .spine,html.swap h2,html.swap th{transition:background-color .6s,color .6s,border-color .6s,box-shadow .6s}
 html.swap .logo{animation:themeflip .7s cubic-bezier(.2,1.5,.4,1)}
@@ -361,3 +333,232 @@ html.embed .spine,html.embed .ctl,html.embed .lights,html.embed .season,html.emb
 html.embed body{padding-left:0}
 html.embed .top{padding-top:18px}
 @media (prefers-reduced-motion:reduce){.cnt.flash,.ms-banner,.ms-banner::after,.ms-emoji{animation:none!important}.hot-row .bar i{animation:none!important}}
+
+
+/* =====================================================================
+   v4 — EDITORIAL RED / WHITE / BLACK (đồng bộ với web tổng) + SỬA MOBILE
+   Khối này nằm CUỐI file nên ghi đè các style bơ vàng ở trên.
+   Đổi màu: chỉ cần sửa biến ở :root bên dưới.
+   ===================================================================== */
+:root{
+  --red:#A60016; --red2:#D71920; --burg:#65121D; --black:#111; --warm:#F5F2ED; --gray:#E8E6E3; --hair:#d9d4cc;
+  --butter:var(--red); --cream:#fff; --paper:#fff; --gingham:transparent;
+  --cocoa:var(--black); --honey:var(--red); --peach:var(--red2); --rose:var(--red2);
+  --bg:var(--warm); --fg:var(--black); --mut:#6b6560; --card:#fff; --ln:var(--hair);
+  --ac:var(--red); --ok:#2f6b45; --bad:var(--red2);
+  --shadow-c:var(--red); --title-sh:var(--red); --ctl-bg:#fff;
+  --t1:#fff; --t2:#ff6a70; --t3:#fff; --t4:#ff6a70;
+  --disp:"Barlow Condensed","Be Vietnam Pro",Impact,sans-serif;
+  --body:"Be Vietnam Pro",system-ui,sans-serif;
+  --mono:"Space Mono",ui-monospace,Consolas,monospace;
+}
+/* Concept Giáng sinh = bản burgundy đậm của cùng bảng màu */
+html[data-theme="xmas"]{
+  --red:#65121D; --red2:#A60016; --butter:#65121D; --honey:#65121D; --ac:#65121D;
+  --shadow-c:#65121D; --title-sh:#65121D; --ok:#2f6b45;
+}
+
+html{-webkit-text-size-adjust:100%;overflow-x:clip}
+body{background:var(--warm);background-image:none;color:var(--black);font:400 16px/1.65 var(--body);min-height:100vh;min-height:100dvh;padding-left:30px;overflow-x:clip}
+body::before{display:none}
+::selection{background:var(--red);color:#fff}
+a{color:inherit;text-decoration-color:var(--red)}
+a:hover{color:var(--red)}
+:focus-visible{outline:3px solid var(--red2);outline-offset:2px;border-radius:0}
+
+/* dải dọc bên trái -> đỏ, chữ mono */
+.spine{width:30px;background:var(--red);border-right:2px solid var(--black);color:#fff;font:700 11px/30px var(--mono);letter-spacing:.18em;text-transform:uppercase;opacity:1}
+html[data-theme="xmas"] .spine{color:#fff;border-right:2px solid var(--black)}
+
+/* header: tên trong khối đen, bóng đỏ cứng */
+.top{padding:30px 190px 18px}
+.logo{background:var(--black);border-radius:0;padding:12px 30px 14px;transform:rotate(-1.2deg);box-shadow:8px 8px 0 var(--red);animation:pop .7s cubic-bezier(.2,1.6,.4,1) both}
+html[data-theme="xmas"] .logo{box-shadow:8px 8px 0 var(--red)}
+.logo h1{font-family:var(--disp);font-weight:800;text-transform:uppercase;font-size:clamp(28px,5.4vw,58px);line-height:1.02;letter-spacing:.01em;text-shadow:none;color:#fff;padding:2px 4px;text-wrap:balance}
+.logo h1 .w{display:inline-block;white-space:nowrap}      /* không bao giờ ngắt giữa từ */
+.logo h1 .ch.sp{width:auto}
+.logo .star{color:var(--red2);-webkit-text-stroke:3px var(--black);filter:none;font-size:40px;left:-16px;top:-22px}
+html[data-theme="xmas"] .logo .star{color:#fff}
+.logo-sub{color:#ff6a70;font-family:var(--mono);letter-spacing:.5em}
+html[data-theme="xmas"] .logo-sub{color:#fff}
+
+/* nav: mono, vuông */
+nav a{font:700 12px var(--mono);text-transform:uppercase;letter-spacing:.08em;padding:9px 16px;border-radius:0;background:#fff;color:var(--black);border:2px solid var(--black);box-shadow:3px 3px 0 var(--red)}
+nav a:hover{box-shadow:4px 4px 0 var(--red);color:var(--black)}
+nav a.on,html[data-theme="xmas"] nav a.on{background:var(--red);color:#fff;border-color:var(--black);box-shadow:3px 3px 0 var(--black)}
+
+/* tiêu đề */
+h1,h2,h3,h4{font-family:var(--disp);text-transform:uppercase;color:var(--black);letter-spacing:-.005em}
+h2{display:inline-block;background:var(--red);color:#fff;padding:.12em .4em .06em;font-size:clamp(26px,3.4vw,38px);font-weight:800;line-height:.98;transform:rotate(-.8deg)}
+html[data-theme="xmas"] h2{background:var(--red)}
+h3{font-size:24px;font-weight:700;line-height:1.05}
+h3::before,html[data-theme="xmas"] h3::before{content:"★ ";color:var(--red)}
+h4{font:700 12px var(--mono);color:var(--red);letter-spacing:.08em}
+code{background:var(--gray);border-radius:0;font-family:var(--mono)}
+.mut{color:var(--mut)}
+
+/* card: viền mảnh, không xoay, bóng cứng khi hover */
+.card,html[data-theme="xmas"] .card{background:#fff;border:1.5px solid var(--black);border-radius:0;box-shadow:none}
+.grid .card:nth-child(odd),.grid .card:nth-child(even){transform:none}
+.grid .card::before,.grid .card:nth-child(3n)::before,html[data-theme="xmas"] .grid .card::before,html[data-theme="xmas"] .grid .card:nth-child(3n)::before{
+  height:16px;top:-9px;background:repeating-linear-gradient(90deg,var(--red) 0 8px,var(--black) 8px 16px);box-shadow:none;opacity:.95}
+.grid .card:hover{transform:translate(-3px,-3px);box-shadow:6px 6px 0 var(--red)}
+.big{font:800 34px/1.1 var(--disp);color:var(--black);overflow-wrap:anywhere}
+
+/* hàng bài hát / video */
+.item,html[data-theme="xmas"] .item{background:#fff;background-image:none;border:1.5px solid var(--black);border-radius:0;box-shadow:none}
+.item:hover,html[data-theme="xmas"] .item:hover{transform:translate(-3px,-3px);box-shadow:6px 6px 0 var(--red)}
+.item img,.ph{border-radius:0;border:2px solid var(--black);box-shadow:none;transform:none;background:var(--gray)}
+.item:nth-of-type(even) img,.item:nth-of-type(even) .ph{transform:none}
+.item:hover img,.item:hover .ph{animation:none}
+.item div:last-child b{font:800 20px var(--disp);text-transform:uppercase}
+.hot-row.r1,html[data-theme="xmas"] .hot-row.r1{background-color:#fff;border-color:var(--black);box-shadow:6px 6px 0 var(--red)}
+.hot-row.r2 .bar i{background:repeating-linear-gradient(45deg,#8d8a86 0 6px,#b7b7b7 6px 12px)}
+.hot-row.r3 .bar i{background:repeating-linear-gradient(45deg,var(--burg) 0 6px,#8a2a36 6px 12px)}
+
+/* nút / form */
+button{border-radius:0;background:var(--black);color:#fff;border:2px solid var(--black);box-shadow:3px 3px 0 var(--red);font:700 12px var(--mono);text-transform:uppercase;letter-spacing:.08em;padding:9px 16px}
+button:hover{background:var(--red);border-color:var(--black);box-shadow:4px 4px 0 var(--black)}
+button:active{box-shadow:1px 1px 0 var(--black)}
+button.s{background:#fff;color:var(--black)}
+button.s:hover{background:var(--black);color:#fff}
+button.d{background:var(--red2);color:#fff;border-color:var(--black)}
+input,select,textarea{border:2px solid var(--black);border-radius:0;background:#fff;color:var(--black);font-family:var(--body)}
+input:focus,select:focus,textarea:focus{outline:0;box-shadow:4px 4px 0 var(--red)}
+input[type=file]{background:var(--warm)}
+.tabs a{border-radius:0;border:1.5px solid var(--black);background:#fff;font:700 11px var(--mono);text-transform:uppercase;letter-spacing:.08em;padding:7px 14px}
+.tabs a.on{background:var(--red);color:#fff;border-color:var(--red)}
+.chip{border-radius:0;border:1.5px dashed var(--black);font:700 11px var(--mono);text-transform:uppercase;color:var(--mut);padding:5px 10px}
+.chip.on{background:var(--red);border:1.5px solid var(--red);color:#fff;box-shadow:none}
+
+/* bảng, thanh tiến độ */
+th{background:var(--black);color:#fff;font:700 11px var(--mono);text-transform:uppercase;letter-spacing:.08em}
+html[data-theme="xmas"] th{background:var(--black)}
+td,th{border-bottom:1px solid var(--hair)}
+.bar{border-radius:0;background:#fff;border:1.5px solid var(--black)}
+.bar i,html[data-theme="xmas"] .bar i{border-radius:0;background:repeating-linear-gradient(45deg,var(--red) 0 6px,var(--red2) 6px 12px)}
+svg text{font-family:var(--mono)}
+
+/* popup, thông báo, banner chúc mừng */
+dialog,html[data-theme="xmas"] dialog{background:#fff;border:2px solid var(--black);border-radius:0;box-shadow:8px 8px 0 var(--red)}
+dialog::backdrop{background:rgba(17,17,17,.6)}
+.notice,html[data-theme="xmas"] .notice{background:#fff;border:1.5px solid var(--black);border-left:6px solid var(--red);border-radius:0}
+.ms-banner,html[data-theme="xmas"] .ms-banner{background:var(--red);color:#fff;border:2px solid var(--black);border-radius:0;box-shadow:6px 6px 0 var(--black)}
+.ms-txt b{font:800 24px var(--disp);text-transform:uppercase}
+.ms-banner button{background:#fff;color:var(--black)}
+
+/* nút góc */
+.cb{border-radius:0;background:#fff;border:2px solid var(--black);box-shadow:3px 3px 0 var(--red)}
+.cb:hover{box-shadow:4px 5px 0 var(--red)}
+#btnMusic.on{background:var(--red);color:#fff}
+.hint{background:var(--black);color:#fff;border-radius:0;font:700 11px var(--mono);text-transform:uppercase}
+.hint::before{border-bottom-color:var(--black)}
+
+/* admin + nhóm YouTube */
+.admin-sidebar{background:#fff;border:2px solid var(--black);border-radius:0;box-shadow:5px 5px 0 var(--red)}
+.admin-side-title{font:800 20px var(--disp);text-transform:uppercase;border-bottom:2px solid var(--black)}
+.admin-group{font:700 10px var(--mono)}
+.admin-link{border-radius:0;font:700 12px var(--mono);text-transform:uppercase;letter-spacing:.04em}
+.admin-link:hover{background:var(--gray)}
+.admin-link.active{background:var(--red);color:#fff;box-shadow:none}
+.admin-content{background:#fff;border:1.5px solid var(--black);border-radius:0}
+.yt-category,.yt-era{border:1.5px solid var(--black);border-radius:0;background:#fff}
+.yt-era>summary{background:var(--gray);font:700 13px var(--mono);text-transform:uppercase}
+.yt-category-body{border-top:1.5px solid var(--black)}
+html[data-theme="xmas"] .yt-category,html[data-theme="xmas"] .yt-category-body{border-color:var(--black)}
+.admin-cat-row{border-bottom:1px solid var(--hair)}
+
+/* footer: burgundy + barcode như web tổng */
+.foot{background:var(--burg);color:#f1d9dc;border-top:4px solid var(--black);margin:60px 0 0 -30px;padding:56px 20px 30px 50px;font:400 12px/1.7 var(--mono);text-transform:uppercase;letter-spacing:.06em}
+.foot::before{content:"";display:block;width:150px;height:38px;margin:0 auto 16px;opacity:.9;background:repeating-linear-gradient(90deg,#fff 0 2px,transparent 2px 4px,#fff 4px 5px,transparent 5px 9px,#fff 9px 12px,transparent 12px 14px,#fff 14px 15px,transparent 15px 19px)}
+.foot a{color:#fff}
+.xlink{border-radius:0;background:#fff;color:var(--black);border:2px solid var(--black);box-shadow:3px 3px 0 var(--red);font:700 12px var(--mono);text-transform:uppercase}
+.xlink:hover{color:var(--black);box-shadow:4px 5px 0 var(--red)}
+.d1,.d2,.d5,.deco{filter:drop-shadow(4px 4px 0 rgba(17,17,17,.25))}
+
+/* biểu tượng trôi nổi ở rìa: ký hiệu đỏ thay emoji */
+.sd{font-family:var(--disp);color:var(--red);filter:none;opacity:.35}
+
+/* ===================== MOBILE ===================== */
+@media (max-width:900px){
+  .top{padding-left:16px;padding-right:16px}
+}
+@media (max-width:760px){
+  body{padding-left:0}
+  .spine{display:none}                      /* dải dọc chiếm chỗ + làm lệch layout trên điện thoại */
+  .lights{left:0}
+  html{scroll-padding-top:70px}
+
+  .ctl{top:calc(8px + env(safe-area-inset-top,0px));right:calc(8px + env(safe-area-inset-right,0px));gap:6px}
+  .cb{width:40px;height:40px}.cb .ic{font-size:18px}#btnLang .ic{font-size:13px}
+
+  .top{padding:62px 14px 10px;gap:14px}
+  .logo{margin:0;max-width:100%;padding:10px 18px 12px;box-shadow:5px 5px 0 var(--red)}
+  .logo h1{font-size:clamp(26px,9vw,40px)}
+  .logo .star{font-size:32px;left:-10px;top:-18px}
+  .logo-sub{font-size:12px}
+  nav{gap:8px;width:100%}
+  nav a{flex:1 1 auto;text-align:center;padding:10px 12px}   /* nút đủ lớn để chạm */
+
+  .d1,.d2{width:46px}.d1{top:8px;left:10px}.d2{top:8px;right:auto;left:62px}
+  .sd{display:none}
+
+  main{padding:8px 14px 32px}
+  h2{font-size:26px;max-width:100%}
+  h3{font-size:21px}
+  .big{font-size:26px}
+  .grid{grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:20px 12px}
+  .card{padding:14px}
+  .grid .card{padding-top:20px}
+
+  .item{flex-wrap:wrap;padding:10px;gap:10px}
+  .item img,.ph{width:56px;height:56px}
+  .item div:last-child{text-align:left!important;flex-basis:100%}
+  .item div:last-child b{font-size:18px}
+  .hot-row .medal{font-size:28px}
+
+  /* bảng cuộn ngang trong khung, không đẩy cả trang */
+  table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .sc svg{max-width:100%;height:auto}
+  td,th{padding:7px 8px}
+
+  .ms-banner{padding:12px;gap:10px}
+  .ms-txt{min-width:0;flex-basis:calc(100% - 60px)}
+  .ms-txt b{font-size:20px}
+  .ms-banner button{margin-left:0;width:100%}
+
+  /* form: >=16px để iPhone không tự zoom khi bấm vào ô nhập */
+  input,select,textarea{font-size:16px}
+  .f input,.f select{min-width:0;flex:1 1 100%}
+  .f button{width:100%}
+  .tabs a{padding:8px 12px}
+  dialog{width:calc(100% - 32px);max-width:420px}
+
+  /* admin */
+  .admin-sidebar{box-shadow:3px 3px 0 var(--red)}
+  .admin-link{font-size:11px;padding:8px 9px}
+  .admin-content{padding:12px;overflow-x:auto}
+  .admin-page-heading button{width:100%}
+
+  .foot{margin:44px 0 0;padding:44px 16px calc(28px + env(safe-area-inset-bottom,0px))}
+}
+@media (max-width:380px){
+  .logo h1{font-size:26px}
+  .grid{grid-template-columns:1fr 1fr}
+  nav a{font-size:11px;padding:9px 8px}
+}
+
+/* Màn hình cảm ứng (không có hover): không kẹt trạng thái hover, ảnh luôn có màu */
+@media (hover:none){
+  .grid .card:hover,.item:hover,.item:hover,html[data-theme="xmas"] .item:hover{transform:none;box-shadow:none}
+  .cb:hover,nav a:hover,.xlink:hover{transform:none}
+  button:hover{background:var(--black);box-shadow:3px 3px 0 var(--red)}
+  button.s:hover{background:#fff;color:var(--black)}
+  button.d:hover{background:var(--red2)}
+  .card:hover .big,h2:hover{transform:none}
+  .logo h1 .ch:hover{animation:none}
+}
+
+/* ?embed=1 (nhúng vào web tổng): bỏ phần vỏ, giữ màu */
+html.embed body{padding-left:0}
+html.embed .top{padding-top:18px}

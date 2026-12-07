@@ -113,13 +113,18 @@ function buildTitle(text) {
   if (!h) return;
   h.setAttribute('aria-label', text);
   h.textContent = '';
-  [...text].forEach((ch, i) => {
-    const s = document.createElement('span');
-    s.className = 'ch' + (ch === ' ' ? ' sp' : '');
-    s.textContent = ch === ' ' ? '\u00a0' : ch;
-    s.style.setProperty('--i', i);
-    s.setAttribute('aria-hidden', 'true');
-    h.appendChild(s);
+  let i = 0;
+  text.split(' ').forEach((word, wi, arr) => {
+    const w = document.createElement('span');
+    w.className = 'w'; w.setAttribute('aria-hidden', 'true');
+    [...word].forEach(ch => {
+      const s = document.createElement('span');
+      s.className = 'ch'; s.textContent = ch;
+      s.style.setProperty('--i', i++);
+      w.appendChild(s);
+    });
+    h.appendChild(w);
+    if (wi < arr.length - 1) { h.appendChild(document.createTextNode(' ')); i++; }
   });
 }
 let customTitle = null;
@@ -157,7 +162,7 @@ function applyStatic() {
     bm.querySelector('.ic').textContent = music.on ? '🎵' : '🔇';
   }
   const m = document.querySelector('meta[name=theme-color]');
-  if (m) m.content = theme === 'xmas' ? '#b9d6c4' : '#f6e7a6';
+  if (m) m.content = theme === 'xmas' ? '#65121D' : '#A60016';
 }
 
 /* ---------- Music: nhạc hộp (music box) cute, tự tổng hợp bằng WebAudio, không cần file mp3 ---------- */
@@ -309,10 +314,10 @@ function frame(ts) {
       cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 6.283); cx.fill();
       cx.shadowBlur = 0;
     } else if (p.kind) {
-      cx.fillStyle = '#e9b83a'; drawStar(p.x, p.y, p.r * .8, p.rot);
+      cx.fillStyle = '#D71920'; drawStar(p.x, p.y, p.r * .8, p.rot);
     } else { // cánh hoa đào / hồng nhạt xoay nhẹ
       cx.save(); cx.translate(p.x, p.y); cx.rotate(p.rot); cx.scale(1, .62);
-      cx.fillStyle = '#f7c1b0'; cx.beginPath(); cx.arc(0, 0, p.r, 0, 6.283); cx.fill();
+      cx.fillStyle = p.r > 8 ? '#A60016' : '#111'; cx.beginPath(); cx.arc(0, 0, p.r, 0, 6.283); cx.fill();
       cx.restore();
     }
   }
@@ -345,7 +350,7 @@ function frame(ts) {
 export function celebrate() {
   if (!cv || reduce.matches) return;
   const xm = theme === 'xmas';
-  const cols = xm ? ['#e0534a', '#3f7d54', '#f4c64a', '#ffffff', '#6fa3c7'] : ['#f0c75a', '#f4a58a', '#e2735b', '#fff3b0', '#6f9a78', '#f7a8c4'];
+  const cols = xm ? ['#D71920', '#A60016', '#ffffff', '#111111', '#65121D'] : ['#D71920', '#A60016', '#111111', '#ffffff', '#65121D', '#E8E6E3'];
   const shapes = xm ? [0, 0, 2, 3, 3] : [0, 0, 1, 1, 2];
   const add = o => { if (conf.length < 420) conf.push({ ph: rnd(0, 6.28), rot: rnd(0, 6.28), vr: rnd(-8, 8), col: cols[(Math.random() * cols.length) | 0], shape: shapes[(Math.random() * shapes.length) | 0], w: rnd(5, 10), h: rnd(4, 8), t: 0, ...o }); };
   for (const dir of [1, -1]) for (let i = 0; i < 55; i++) { // 2 khẩu pháo ở 2 góc dưới
@@ -357,7 +362,7 @@ export function celebrate() {
 export function burstAt(x, y) { burst(x, y); }
 function burst(x, y) {
   if (reduce.matches) return;
-  const xm = theme === 'xmas', cols = xm ? ['#fff', '#e0534a', '#4f8a5b', '#f4c64a'] : ['#f0c75a', '#f4a58a', '#fff3b0', '#e2735b'];
+  const xm = theme === 'xmas', cols = xm ? ['#fff', '#D71920', '#A60016', '#111111'] : ['#D71920', '#A60016', '#111111', '#ffffff'];
   for (let i = 0; i < 12; i++) {
     const a = rnd(0, 6.283), v = rnd(40, 130);
     bursts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, t: 0, r: rnd(2.5, 5.5), c: cols[i % cols.length], s: i % 2 === 0 });
@@ -381,7 +386,7 @@ function buildSeasonDecor() {
   const xm = theme === 'xmas';
   const items = xm
     ? [['🎄', 'a1'], ['⭐', 'a2'], ['🎁', 'a3'], ['🔔', 'a4'], ['🧦', 'a5'], ['☃️', 'a6']]
-    : [['🌼', 'a1'], ['🧈', 'a2'], ['🍯', 'a3'], ['🎀', 'a4'], ['🍓', 'a5'], ['🐥', 'a6']];
+    : [['★', 'a1'], ['✦', 'a2'], ['♥', 'a3'], ['✶', 'a4'], ['★', 'a5'], ['✦', 'a6']];
   items.forEach(([e, c]) => { const s = document.createElement('span'); s.className = 'sd ' + c; s.textContent = e; s.setAttribute('aria-hidden', 'true'); box.appendChild(s); });
   // dây đèn Giáng sinh
   const lights = document.getElementById('lights');
