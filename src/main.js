@@ -38,7 +38,6 @@ async function overview(){
   const series=m=>({name:m==='views'?'YouTube':'SoundCloud',pts:daily(m)});
   const tableRows=['views','plays'].map(m=>{const d=daily(m),v=d.at(-1);return `<tr><td><b>${m==='views'?'YouTube':'SoundCloud'}</b></td><td>${v?.[0]||'—'}</td><td class="${(v?.[1]||0)>=0?'ok':'err'}"><b>${v?(v[1]>=0?'+':'')+fmt(v[1]):'—'}</b></td><td>${d.length} ngày có dữ liệu</td></tr>`}).join('');
   app.innerHTML=`<h2>Tổng quan</h2>${stale?'<p class=err>⚠ Dữ liệu chưa được cập nhật trong hơn 30 giờ qua.</p>':''}
-  <p class=mut>Chỉ số bên dưới là mức tăng giữa hai snapshot gần nhất theo từng nội dung, cộng theo ngày. Không hiển thị tổng tích lũy.</p>
   <div class=grid><div class=card><span class=mut>Hôm gần nhất · YouTube</span><div class=big>${todayGrowth('views')}</div><span class=mut>${latestDate||'Chưa có snapshot'}</span></div><div class=card><span class=mut>Hôm gần nhất · SoundCloud</span><div class=big>${todayGrowth('plays')}</div><span class=mut>${latestDate||'Chưa có snapshot'}</span></div></div>
   <h3>Bảng tăng trưởng theo ngày</h3><div class=sc><table><thead><tr><th>Nền tảng</th><th>Ngày gần nhất</th><th>Mức tăng</th><th>Lịch sử</th></tr></thead><tbody>${tableRows}</tbody></table></div>
   <h3>Biểu đồ tăng trưởng theo ngày</h3><div class=card><b>YouTube · lượt xem tăng thêm</b>${chart([series('views')])}</div><br><div class=card><b>SoundCloud · lượt phát tăng thêm</b>${chart([series('plays')])}</div>
