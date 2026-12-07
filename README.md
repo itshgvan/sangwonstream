@@ -57,4 +57,4 @@ Bỏ `01.png`–`05.png` vào `public/decor/` (PNG nền trong suốt là đẹp
 - Cách khác: gắn vào đường dẫn con của web lớn (Netlify rewrite/proxy `/streaming/*`). Khi đó route `#/…` có thể đụng router của web lớn → iframe an toàn hơn.
 - Thử nhanh hiệu ứng ăn mừng: mở `https://<site>/?party=1`.
 - Số chạy, nháy sáng cột mốc: `src/counters.js`. Bảng "Hôm nay tăng mạnh nhất" và banner Congrats: trong `overview()`/`detail()` của `src/main.js`.
-- Quyền admin cho sangwonglobals@gmail.com: `supabase/migrations/005_add_admin_sangwonglobals.sql` (tạo user trong Dashboard trước, rồi chạy file).
+- Quyền admin: `supabase/migrations/005_add_admin.sql` (tạo user trong Dashboard, sửa email trong file, rồi chạy). Xem thêm `SECURITY.md`.

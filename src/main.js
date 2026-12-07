@@ -116,8 +116,15 @@ async function adminPage(section='dashboard',sub=''){
   if(section==='logs'){section='system';sub='sync'}
   if(section==='set'){section='system';sub='settings'}
   await auth();
-  if(!isAdm){app.innerHTML=`<h2>Đăng nhập quản trị</h2>${session?'<p class=err>Tài khoản này chưa được cấp quyền admin.</p><button class=s id=lo>Đăng xuất</button><br><br>':''}<form id=lg class=f><input name=e type=email placeholder=Email required><input name=p type=password placeholder="Mật khẩu" required><button>Đăng nhập</button></form>`;
-    $('#lg').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),{error}=await sb.auth.signInWithPassword({email:f.get('e'),password:f.get('p')});error?alert(error.message):route()};
+  if(!isAdm){app.innerHTML=`<h2>Đăng nhập quản trị</h2>${session?'<p class=err>Tài khoản này chưa được cấp quyền admin.</p><button class=s id=lo>Đăng xuất</button><br><br>':''}<form id=lg class=f><input name=e type=email placeholder=Email autocomplete=username maxlength=254 required><input name=p type=password placeholder="Mật khẩu" autocomplete=current-password maxlength=200 required><button>Đăng nhập</button><p id=lgmsg class=err role=alert></p></form>`;
+    $('#lg').onsubmit=async e=>{e.preventDefault();
+      const msg=$('#lgmsg'),btn=e.target.querySelector('button'),L=loginLock();
+      if(L>0){msg.textContent=`Đã thử sai quá nhiều lần. Thử lại sau ${Math.ceil(L/60)} phút.`;return}
+      const f=new FormData(e.target);btn.disabled=true;msg.textContent='';
+      const {error}=await sb.auth.signInWithPassword({email:String(f.get('e')).trim(),password:f.get('p')});
+      e.target.p.value='';btn.disabled=false;
+      if(error){loginFail();msg.textContent=error.status===429?'Quá nhiều lần thử. Vui lòng đợi rồi thử lại.':'Email hoặc mật khẩu không đúng.';return}
+      loginOk();route()};
     if($('#lo'))$('#lo').onclick=async()=>{await sb.auth.signOut();route()};return}
   const {data:allItems,error:itemsError}=await sb.from('tracked_items').select('*').order('created_at',{ascending:false});
   if(itemsError)throw itemsError;
@@ -278,6 +285,20 @@ async function route(){
   try{if(!a)await overview();else if(a==='soundcloud'||a==='youtube')await list(a);else if(a==='item')await detail(b);else if(a==='admin')await adminPage(b||'dashboard',c||'');else app.innerHTML=`<p>${t('page_nf')}</p>`;if(a!=='admin')afterRender()}
   catch(e){app.innerHTML=`<p class=err>${esc(t('load_err',e.message))}</p>`}
 }
+
+/* ---- Bảo vệ đăng nhập admin: khoá tạm khi sai nhiều lần + tự đăng xuất khi không hoạt động ---- */
+const LK='sw-lg';
+const loginState=()=>{try{return JSON.parse(localStorage.getItem(LK))||{n:0,until:0,lv:0}}catch{return{n:0,until:0,lv:0}}};
+const loginLock=()=>Math.max(0,Math.ceil((loginState().until-Date.now())/1000));
+const loginFail=()=>{const s=loginState();s.n++;if(s.n>=5){s.lv=Math.min(s.lv+1,5);s.until=Date.now()+Math.min(30*60,60*Math.pow(2,s.lv))*1000;s.n=0}try{localStorage.setItem(LK,JSON.stringify(s))}catch{}};
+const loginOk=()=>{try{localStorage.removeItem(LK)}catch{}};
+(()=>{const IDLE=30*60*1000,KEY='sw-last';let lastWrite=0;
+  const touch=()=>{const n=Date.now();if(n-lastWrite<5000)return;lastWrite=n;try{localStorage.setItem(KEY,String(n))}catch{}};
+  ['pointerdown','keydown','scroll','touchstart'].forEach(ev=>addEventListener(ev,touch,{passive:true}));touch();
+  setInterval(async()=>{try{const {data}=await sb.auth.getSession();if(!data?.session)return;
+    const last=Number(localStorage.getItem(KEY)||Date.now());
+    if(Date.now()-last>IDLE){await sb.auth.signOut();location.hash='#/admin';location.reload()}}catch{}},60000);
+})();
 initUi();onUiChange(()=>route());
 $('#dno').textContent=t('dlg_no');$('#dyes').textContent=t('dlg_yes');
 addEventListener('hashchange',route);applySettings();route();
